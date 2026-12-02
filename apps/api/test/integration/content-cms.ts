@@ -52,7 +52,7 @@ test('CMS HTTP lifecycle, permissions, conflict protection and persistence on di
   const input={idempotencyKey:randomUUID(),title:'Panduan pengujian '+prefix,slug:prefix,excerpt:'',coverUrl:'',coverAlt:'',blocks:[]};
   const creates=await Promise.all([call(admin+'/articles','POST',input),call(admin+'/articles','POST',input)]);
   assert.deepEqual(creates.map(x=>x.status),[201,201]);assert.equal(creates[0].body.id,creates[1].body.id,'retrying create must not duplicate articles');
-  let article=creates[0].body;ids.push(article.id);assert.equal(article.status,'draft');assert.equal(article.publishedAt,null);
+  let article=creates[0].body;ids.push(article.id);assert.equal(article.status,'draft');assert.equal(article.publishedAt,null);assert.deepEqual(article.seo,{title:'',description:'',noindex:false});
   assert.equal((await call(pub+'/articles','GET',undefined,'')).body.total,baselineCount);
   assert.equal((await call(pub+'/articles/'+prefix,'GET',undefined,'')).status,404,'draft content is private');
   assert.equal((await call(admin+'/articles/'+article.id,'GET',undefined,'fixture-buyer')).status,403);
@@ -65,13 +65,13 @@ test('CMS HTTP lifecycle, permissions, conflict protection and persistence on di
   const upload=await call('/v1/admin/media','POST',{filename:'cms-cover.png',mimeType:'image/png',base64:png.toString('base64')});assert.equal(upload.status,201,upload.raw);mediaId=upload.body.id;
   const body=[{id:randomUUID(),type:'heading',text:'Membaca status pesanan'},{id:randomUUID(),type:'paragraph',text:'Periksa status pesanan melalui halaman akun yang tersedia di website.'},
    {id:randomUUID(),type:'list',text:'Buka akun\nPilih pesanan\nLihat status pengiriman'},{id:randomUUID(),type:'quote',text:'Teks <script>alert(1)</script> tidak dijalankan sebagai HTML.'}];
-  const revised=await call(admin+'/articles/'+article.id,'PATCH',{...fields(article),slug:prefix+'-guide',excerpt:'Panduan mengakses informasi pesanan dan pengiriman.',coverUrl:'/api/media/'+mediaId,coverAlt:'Sampul panduan pesanan',blocks:body,expectedVersion:article.version});
-  assert.equal(revised.status,200,revised.raw);article=revised.body;assert.deepEqual(article.blocks,body);
+  const revised=await call(admin+'/articles/'+article.id,'PATCH',{...fields(article),slug:prefix+'-guide',excerpt:'Panduan mengakses informasi pesanan dan pengiriman.',coverUrl:'/api/media/'+mediaId,coverAlt:'Sampul panduan pesanan',blocks:body,seo:{title:'Panduan akun SEO',description:'Deskripsi khusus SEO.',noindex:true},expectedVersion:article.version});
+  assert.equal(revised.status,200,revised.raw);article=revised.body;assert.deepEqual(article.blocks,body);assert.deepEqual(article.seo,{title:'Panduan akun SEO',description:'Deskripsi khusus SEO.',noindex:true});
   const savedFields=fields(article);
   assert.equal((await call(admin+'/articles/'+article.id,'PATCH',{...savedFields,expectedVersion:1})).status,409);
   const published=await call(admin+'/articles/'+article.id+'/state','POST',{status:'published',expectedVersion:article.version});assert.equal(published.status,201,published.raw);article=published.body;
   assert.ok(article.publishedAt);const firstPublishedAt=article.publishedAt;
-  const visible=await call(pub+'/articles/'+article.slug,'GET',undefined,'');assert.equal(visible.status,200,visible.raw);assert.deepEqual(visible.body.blocks,body);
+  const visible=await call(pub+'/articles/'+article.slug,'GET',undefined,'');assert.equal(visible.status,200,visible.raw);assert.deepEqual(visible.body.blocks,body);assert.deepEqual(visible.body.seo,article.seo);
   assert.ok(!('created_by' in visible.body)&&!('request_key' in visible.body),'public payload excludes operator and request metadata');
   const listing=await call(pub+'/articles?page=1&pageSize=50','GET',undefined,'');assert.equal(listing.body.total,baselineCount+1);
   assert.deepEqual(listing.body.items.find((a:any)=>a.id===article.id).blocks,[],'list responses are summaries');
@@ -82,6 +82,7 @@ test('CMS HTTP lifecycle, permissions, conflict protection and persistence on di
   const races=await Promise.all(['A','B'].map(s=>call(admin+'/articles/'+article.id,'PATCH',{...savedFields,title:'Artikel bersamaan '+s,expectedVersion:article.version})));
   assert.deepEqual(races.map(x=>x.status).sort(),[200,409]);article=(await call(admin+'/articles/'+article.id)).body;
   assert.equal((await call(pub+'/articles/'+article.slug,'GET',undefined,'')).body.title,article.title,'saved live edit becomes visible');
+  assert.deepEqual(article.seo,{title:'Panduan akun SEO',description:'Deskripsi khusus SEO.',noindex:true},'legacy update payload must preserve SEO settings');
 
   // Re-running the real migration runner and restarting Nest must retain content and website settings.
   const expectedWebsite=(await call(pub+'/website','GET',undefined,'')).body;
