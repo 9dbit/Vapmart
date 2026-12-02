@@ -47,7 +47,7 @@ jobs:
         run: npm run typecheck && npm run build && node --import tsx --test test/*.test.ts
       - name: Migrate twice and verify CMS HTTP lifecycle and restart persistence
         working-directory: apps/api
-        run: npm run migrate && npm run migrate && node --import tsx --test test/integration/content-cms.ts
+        run: npm run migrate && npm run migrate && node --import tsx --test test/integration/content-cms.ts && node --import tsx --test test/integration/seo-studio.ts
       - name: Typecheck web, category grouping and SEO policy
         working-directory: apps/web
         run: npm run typecheck && node --import ../../apps/api/node_modules/tsx/dist/loader.mjs --test test/home-products.test.ts test/news-seo.test.ts test/related-news.test.ts
@@ -77,6 +77,7 @@ jobs:
           node scripts/news-seo-disabled.mjs
           timeout --signal=TERM --kill-after=10s 120s node scripts/related-news-browser.mjs 2>&1 | tee artifacts/content-cms/related-browser.log
           timeout --signal=TERM --kill-after=10s 120s node scripts/news-performance-browser.mjs 2>&1 | tee artifacts/content-cms/performance-browser.log
+          timeout --signal=TERM --kill-after=10s 120s node scripts/seo-studio-browser.mjs 2>&1 | tee artifacts/content-cms/seo-studio-browser.log
           git rev-parse HEAD > artifacts/content-cms/verified-source.txt
       - uses: actions/upload-artifact@v4
         if: always()
