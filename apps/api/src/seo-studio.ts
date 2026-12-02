@@ -122,13 +122,14 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
   if(!studioProviderReady())return;
   const job=await this.db.transaction(async c=>{
    const s=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];if(!s?.enabled)return null;
-   const claimedThisWeek=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_jobs WHERE claimed_at IS NOT NULL AND date_trunc('week',claimed_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',now() AT TIME ZONE 'Asia/Jakarta')")).rows[0].n;
+   const claimedThisWeek=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_attempts WHERE date_trunc('week',started_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',now() AT TIME ZONE 'Asia/Jakarta')")).rows[0].n;
    if(claimedThisWeek>=s.articlesPerWeek)return null;
    const row=(await c.query("SELECT * FROM content.seo_studio_jobs WHERE status='planned' AND generate_at<=now() ORDER BY generate_at,id LIMIT 1 FOR UPDATE SKIP LOCKED")).rows[0];
    if(!row)return null;
    if(!await this.isActiveAdmin(c,row.created_by)){
     await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='ADMIN_REVOKED',updated_at=now() WHERE id=$1",[row.id]);return null;
    }
+   await c.query('INSERT INTO content.seo_studio_attempts(job_id) VALUES($1)',[row.id]);
    await c.query("UPDATE content.seo_studio_jobs SET status='generating',claimed_at=now(),updated_at=now() WHERE id=$1",[row.id]);return row;
   });
   if(!job)return;
