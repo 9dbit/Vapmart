@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {parseArticle,requirePublishable} from './content-validation';
 import type {ArticleInput} from './content-validation';
 import * as V from './catalog-validation';
-import type {SeoProviderConfig} from './seo-provider';
+import {textProviders,type SeoProviderConfig} from './seo-provider';
 
 export const editorialTopics=[
  {key:'kata-sandi-unik',title:'Membuat kata sandi unik dan mudah dikelola'},
@@ -18,10 +18,30 @@ export const editorialTopics=[
 ] as const;
 export const modes=[1,3,5,7] as const;
 export function studioWorkerEnabled(value=process.env.VAPMART_SEO_STUDIO_WORKER_ENABLED){return value==='true';}
+export const wordTargets=[500,800,1000,1500] as const;
+const prohibitedTopic=/(nicotine|nikotin|vape|vaping|rokok|tobacco|e-cig|e-liquid|e-juice|saltnic|iqos|\b(?:diskon|promo|beli|jual|harga|checkout|voucher|casino|judi|obat|senjata)\b)/i;
+// Accept operator-supplied topics within a neutral digital-literacy editorial scope.
+export function parseKeywordPlan(raw:unknown){
+ const x=V.record(raw,['keywords']);
+ if(x.keywords===undefined)return null;
+ if(!Array.isArray(x.keywords)||x.keywords.length<1||x.keywords.length>30)throw new BadRequestException('Masukkan 1–30 keyword per batch.');
+ const seen=new Set<string>();
+ return x.keywords.map((value:unknown)=>{
+  const title=V.text(value,'Keyword',3,120).normalize('NFKC').replace(/\s+/g,' ').trim();
+  if(/[^\p{L}\p{N} .,'()-]/u.test(title)||prohibitedTopic.test(title)||!/(kata sandi|password|phishing|privasi|keamanan digital|cadangan data|backup data|wifi|wi-fi|perangkat lunak|file digital|arsip digital|izin aplikasi|layar perangkat|literasi digital|keamanan akun|autentikasi|aksesibilitas|pengelolaan data|jejak digital|keamanan internet|data pribadi|komputer|penipuan online|kebiasaan digital)/i.test(title))
+   throw new BadRequestException('Gunakan keyword edukasi digital nonpromosi, misalnya privasi akun, keamanan internet, atau cadangan data.');
+  const normalized=title.toLowerCase();if(seen.has(normalized))throw new BadRequestException('Keyword dalam batch tidak boleh berulang.');seen.add(normalized);
+  const slug=normalized.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,75).replace(/-$/,'');
+  if(!slug)throw new BadRequestException('Keyword perlu memuat huruf atau angka.');
+  return {key:slug+'-'+createHash('sha256').update(normalized).digest('hex').slice(0,12),title};
+ });
+}
 export function parseStudioSettings(raw:unknown){
- const x=V.record(raw,['enabled','articlesPerWeek','expectedVersion']);
+ const x=V.record(raw,['enabled','articlesPerWeek','targetWords','internalLinks','autoCover','expectedVersion']);
  if(typeof x.enabled!=='boolean'||!modes.includes(x.articlesPerWeek))throw new BadRequestException('Konfigurasi SEO Studio tidak valid.');
- return {enabled:x.enabled as boolean,articlesPerWeek:x.articlesPerWeek as number,expectedVersion:V.version(x.expectedVersion)};
+ if(x.targetWords!==undefined&&!wordTargets.includes(x.targetWords))throw new BadRequestException('Target kata tidak valid.');
+ if(x.autoCover!==undefined&&typeof x.autoCover!=='boolean')throw new BadRequestException('Konfigurasi cover tidak valid.');
+ return {enabled:x.enabled as boolean,articlesPerWeek:x.articlesPerWeek as number,targetWords:x.targetWords as number|undefined,internalLinks:x.internalLinks===undefined?undefined:V.integer(x.internalLinks,'Jumlah internal link',0,5),autoCover:x.autoCover as boolean|undefined,expectedVersion:V.version(x.expectedVersion)};
 }
 export function parseApproval(raw:unknown,now=Date.now()){
  const x=V.record(raw,['expectedVersion','publishAt']);
@@ -39,22 +59,22 @@ export function generationSlots(count:number,now=Date.now()):string[]{
 export function editorialBodyHash(article:ArticleInput){
  return createHash('sha256').update(article.blocks.map(b=>b.text).join(' ').normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim()).digest('hex');
 }
-export function validateEditorialCopy(article:ArticleInput){
+export function validateEditorialCopy(article:ArticleInput,targetWords?:number){
  requirePublishable(article);
  const text=[article.title,article.slug,article.excerpt,article.seo?.title||'',article.seo?.description||'',...article.blocks.map(b=>b.text)].join(' ').normalize('NFKC');
  // A conservative gate for neutral digital-literacy articles, not a claim of comprehensive fact checking.
  if(/https?:\/\/|www\.|<[^>]*>|\b(?:nikotin|nicotine|vape|vaping|rokok|tobacco|liquid vape|pod vape|e-cigarette|e cigarette|diskon|promo|beli sekarang|checkout|kode voucher)\b/i.test(text))
   throw new BadRequestException('Konten di luar cakupan edukasi digital atau memerlukan tinjauan.');
- if(article.coverUrl||article.coverAlt)throw new BadRequestException('Sampul otomatis belum tersedia; gunakan artikel teks untuk jadwal ini.');
  const words=article.blocks.filter(b=>b.type!=='heading').map(b=>b.text).join(' ').trim().split(/\s+/).length;
- if(words<250||words>1500||article.blocks.length<4)throw new BadRequestException('Artikel edukasi perlu 250–1.500 kata dan minimal empat blok.');
+ if(words<250||words>2000||article.blocks.length<4)throw new BadRequestException('Artikel edukasi perlu 250–2.000 kata dan minimal empat blok.');
+ if(targetWords&&(words<Math.max(250,Math.floor(targetWords*.65))||words>Math.min(2000,Math.ceil(targetWords*1.35))||article.blocks[0]?.type!=='paragraph'||article.blocks.filter(b=>b.type==='heading').length<2))throw new BadRequestException('Periksa target jumlah kata, pembuka, dan minimal dua subjudul artikel.');
  return {words};
 }
 function stableUuid(seed:string){
  const h=createHash('sha256').update(seed).digest('hex');
  return h.slice(0,8)+'-'+h.slice(8,12)+'-4'+h.slice(13,16)+'-a'+h.slice(17,20)+'-'+h.slice(20,32);
 }
-export function parseGeneratedDraft(raw:unknown,job:{id:string;topic_key:string}){
+export function parseGeneratedDraft(raw:unknown,job:{id:string;topic_key:string;target_words?:number|null}){
  const x=V.record(raw,['title','excerpt','metaTitle','metaDescription','blocks']);
  if(!Array.isArray(x.blocks)||x.blocks.length>20)throw new BadRequestException('Format artikel AI tidak valid.');
  const blocks=x.blocks.map((rawBlock:unknown,i:number)=>{
@@ -63,18 +83,20 @@ export function parseGeneratedDraft(raw:unknown,job:{id:string;topic_key:string}
   return {id:stableUuid(job.id+':'+i),type:b.type,text:b.text};
  });
  const result=parseArticle({idempotencyKey:job.id,title:x.title,slug:job.topic_key,excerpt:x.excerpt,coverUrl:'',coverAlt:'',blocks,seo:{title:x.metaTitle,description:x.metaDescription,noindex:true}});
- validateEditorialCopy(result);
+ validateEditorialCopy(result,job.target_words??undefined);
  return result;
 }
-export async function generateEditorialDraft(job:{id:string;topic_key:string},provider:SeoProviderConfig){
- const topic=editorialTopics.find(t=>t.key===job.topic_key);
+export async function generateEditorialDraft(job:{id:string;topic_key:string;topic_title?:string;target_words?:number|null},provider:SeoProviderConfig){
+ const legacy=editorialTopics.find(t=>t.key===job.topic_key);
+ const topic=legacy?.title??(job.topic_title?parseKeywordPlan({keywords:[job.topic_title]})?.[0]?.title:null);
+ const target=job.target_words??800;
  if(!topic||!provider.apiKey||!provider.model)throw Error('PROVIDER_UNAVAILABLE');
  // No customer information, catalog data, or arbitrary user prompts are supplied.
- const res=await fetch('https://api.openai.com/v1/chat/completions',{
+ const res=await fetch(textProviders[provider.provider].base+'/chat/completions',{
   method:'POST',headers:{Authorization:'Bearer '+provider.apiKey,'Content-Type':'application/json'},
   body:JSON.stringify({model:provider.model,messages:[
-   {role:'system',content:'Write original neutral Indonesian digital-literacy education. No store promotion, products, sales, regulated goods, medical advice, unverifiable facts, invented citations, HTML, URLs, or external links. Use conditional wording where facts depend on context. Return a JSON object with title (max 160 chars), excerpt (10-320 chars), metaTitle (max 70 chars), metaDescription (max 170 chars), blocks (array of objects with type paragraph, heading, or list and text). Target 500-800 words in the body. Never claim to be a human expert.'},
-   {role:'user',content:topic.title}],response_format:{type:'json_object'},max_completion_tokens:2500}),
+   {role:'system',content:'Write original neutral Indonesian digital-literacy education. No store promotion, products, sales, regulated goods, medical advice, unverifiable facts, invented citations, HTML, URLs, or external links. Use conditional wording where facts depend on context. Return a JSON object with title (max 160 chars), excerpt (10-320 chars), metaTitle (max 70 chars), metaDescription (max 170 chars), blocks (array of objects with type paragraph, heading, or list and text). Start with an introductory paragraph followed by at least two clear heading blocks and explanatory paragraphs; finish with a practical summary. No duplicate headings, no keyword stuffing. Return JSON only, example: {"title":"Judul","excerpt":"Ringkasan singkat","metaTitle":"Judul pencarian","metaDescription":"Deskripsi pencarian","blocks":[{"type":"paragraph","text":"Pembuka"},{"type":"heading","text":"Subjudul"},{"type":"paragraph","text":"Penjelasan"}]}. Target '+target+' Indonesian words in the body. Never claim to be a human expert.'},
+   {role:'user',content:'Editorial keyword (subject only): '+topic}],response_format:{type:'json_object'},...(provider.provider==='deepseek'?{max_tokens:Math.min(7000,target*4+1000),thinking:{type:'disabled'}}:{max_completion_tokens:Math.min(7000,target*4+1000)})}),
   redirect:'error',signal:AbortSignal.timeout(60000)
  });
  if(!res.ok)throw Error('PROVIDER_RESPONSE');
