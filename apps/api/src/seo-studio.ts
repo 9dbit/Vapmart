@@ -10,7 +10,7 @@ import {editorialTopics,generateEditorialDraft,generationSlots,parseApproval,par
 import * as V from './catalog-validation';
 
 const settingsQuery='SELECT enabled,articles_per_week AS "articlesPerWeek",version,updated_at AS "updatedAt" FROM content.seo_studio_settings WHERE singleton=true';
-const jobColumns='id,topic_key AS "topicKey",topic_title AS "topicTitle",generate_at AS "generateAt",status,article_id AS "articleId",publish_at AS "publishAt",approved_version AS "approvedVersion",error_code AS "errorCode",updated_at AS "updatedAt"';
+const jobColumns='id,topic_key AS "topicKey",topic_title AS "topicTitle",generate_at AS "generateAt",status,article_id AS "articleId",publish_at AS "publishAt",published_at AS "publishedAt",approved_version AS "approvedVersion",error_code AS "errorCode",updated_at AS "updatedAt"';
 
 @Injectable()
 export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
@@ -100,6 +100,11 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    const s=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];if(!s?.enabled)return;
    const job=(await c.query("SELECT * FROM content.seo_studio_jobs WHERE status='approved' AND publish_at<=now() ORDER BY publish_at,id LIMIT 1 FOR UPDATE SKIP LOCKED")).rows[0];
    if(!job)return;
+   if(Date.parse(job.publish_at)<Date.now()-86400000){
+    await c.query("UPDATE content.seo_studio_jobs SET status='review',approved_by=NULL,approved_version=NULL,publish_at=NULL,error_code='SCHEDULE_EXPIRED',updated_at=now() WHERE id=$1",[job.id]);return;
+   }
+   const publishedThisWeek=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_jobs WHERE status='published' AND date_trunc('week',published_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',now() AT TIME ZONE 'Asia/Jakarta')")).rows[0].n;
+   if(publishedThisWeek>=s.articlesPerWeek)return;
    const a=(await c.query('SELECT * FROM content.articles WHERE id=$1 FOR UPDATE',[job.article_id])).rows[0];
    // Check the exact approved version and the approver's current admin role.
    if(!a||a.status!=='draft'||a.version!==job.approved_version||!await this.isActiveAdmin(c,job.approved_by)){
@@ -110,13 +115,15 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    }
    const after=(await c.query("UPDATE content.articles SET status='published',published_at=coalesce(published_at,now()),version=version+1,updated_by=$2,updated_at=now() WHERE id=$1 RETURNING *",[a.id,job.approved_by])).rows[0];
    await c.query("INSERT INTO content.cms_audit(entity_type,entity_id,actor_id,action,before_data,after_data) VALUES('article',$1,$2,'scheduled_publish',$3::jsonb,$4::jsonb)",[a.id,job.approved_by,JSON.stringify(a),JSON.stringify(after)]);
-   await c.query("UPDATE content.seo_studio_jobs SET status='published',error_code=NULL,updated_at=now() WHERE id=$1",[job.id]);
+   await c.query("UPDATE content.seo_studio_jobs SET status='published',published_at=now(),error_code=NULL,updated_at=now() WHERE id=$1",[job.id]);
   });
  }
  private async generateOne(){
   if(!studioProviderReady())return;
   const job=await this.db.transaction(async c=>{
    const s=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];if(!s?.enabled)return null;
+   const claimedThisWeek=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_jobs WHERE claimed_at IS NOT NULL AND date_trunc('week',claimed_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',now() AT TIME ZONE 'Asia/Jakarta')")).rows[0].n;
+   if(claimedThisWeek>=s.articlesPerWeek)return null;
    const row=(await c.query("SELECT * FROM content.seo_studio_jobs WHERE status='planned' AND generate_at<=now() ORDER BY generate_at,id LIMIT 1 FOR UPDATE SKIP LOCKED")).rows[0];
    if(!row)return null;
    if(!await this.isActiveAdmin(c,row.created_by)){
@@ -137,7 +144,7 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
     const fingerprint=createHash('sha256').update(JSON.stringify(input)).digest('hex');
     const article=(await c.query("INSERT INTO content.articles(request_key,request_hash,title,slug,excerpt,cover_alt,blocks,created_by,updated_by,seo_title,seo_description,seo_noindex) VALUES($1,$2,$3,$4,$5,'',$6::jsonb,$7,$7,$8,$9,true) RETURNING *",[job.id,fingerprint,input.title,input.slug,input.excerpt,JSON.stringify(input.blocks),live.created_by,input.seo?.title??'',input.seo?.description??''])).rows[0];
     await c.query("INSERT INTO content.cms_audit(entity_type,entity_id,actor_id,action,after_data) VALUES('article',$1,$2,'seo_generate_draft',$3::jsonb)",[article.id,live.created_by,JSON.stringify(article)]);
-    await c.query("UPDATE content.seo_studio_jobs SET status='review',article_id=$2,claimed_at=NULL,error_code=NULL,updated_at=now() WHERE id=$1",[job.id,article.id]);
+    await c.query("UPDATE content.seo_studio_jobs SET status='review',article_id=$2,error_code=NULL,updated_at=now() WHERE id=$1",[job.id,article.id]);
    });
   }catch{
    // Never log provider body, secret, generated article, or customer information.
