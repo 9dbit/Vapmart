@@ -24,7 +24,14 @@ CREATE TABLE content.seo_studio_jobs (
 );
 CREATE INDEX seo_studio_generation_due ON content.seo_studio_jobs(generate_at,id) WHERE status='planned';
 CREATE INDEX seo_studio_publication_due ON content.seo_studio_jobs(publish_at,id) WHERE status='approved';
-REVOKE ALL ON content.seo_studio_settings,content.seo_studio_jobs FROM PUBLIC;
+CREATE TABLE content.seo_studio_attempts (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ job_id uuid NOT NULL REFERENCES content.seo_studio_jobs(id),
+ started_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX seo_studio_attempts_date ON content.seo_studio_attempts(started_at);
+REVOKE ALL ON content.seo_studio_settings,content.seo_studio_jobs,content.seo_studio_attempts FROM PUBLIC;
+ALTER TABLE content.seo_studio_attempts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE content.seo_studio_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE content.seo_studio_jobs ENABLE ROW LEVEL SECURITY;
 COMMIT;
