@@ -21,10 +21,18 @@ try{
  await page.waitForURL(BASE+'/admin/articles/seo-studio');
  await page.getByRole('heading',{name:'SEO Studio',exact:true}).waitFor();
  await page.getByText('Belum ada jadwal. Buat kalender untuk memulai.',{exact:true}).waitFor();
- assert.equal(await page.getByLabel('Otomatisasi',{exact:true}).inputValue(),'off');
- assert.equal(await page.getByLabel('Artikel per minggu',{exact:true}).inputValue(),'3');
+ assert.equal(await page.locator('#va-studio-enabled').inputValue(),'off');
+ assert.equal(await page.locator('#va-studio-frequency').inputValue(),'3');
  await page.getByRole('button',{name:'Simpan konfigurasi',exact:true}).click();
  await page.getByRole('status').filter({hasText:'Konfigurasi tersimpan.'}).waitFor();
+ await page.locator('#va-provider-model').fill('disposable-test-model');
+ await page.locator('#va-provider-key-action').selectOption('replace');
+ assert.equal(await page.locator('#va-provider-key').getAttribute('type'),'password');
+ assert.equal(await page.getByRole('button',{name:'Simpan provider',exact:true}).isDisabled(),true,'encryption unavailable must block key setup');
+ await page.locator('#va-provider-key-action').selectOption('keep');
+ await page.getByRole('button',{name:'Simpan provider',exact:true}).click();
+ await page.getByRole('status').filter({hasText:'Konfigurasi provider tersimpan.'}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Uji koneksi',exact:true}).isDisabled(),true);
  await page.getByRole('button',{name:'Buat kalender',exact:true}).click();
  await page.getByRole('status').filter({hasText:'Kalender topik berhasil disiapkan.'}).waitFor();
  assert.equal(await page.locator('.va-studio-job').count(),9);
@@ -39,7 +47,8 @@ try{
  }
  await page.reload();await page.locator('.va-studio-job').first().waitFor();
  assert.equal(await page.locator('.va-studio-job').count(),9);
- assert.equal(await page.getByLabel('Otomatisasi',{exact:true}).inputValue(),'off');
+ assert.equal(await page.locator('#va-studio-enabled').inputValue(),'off');
+ assert.equal(await page.locator('#va-provider-model').inputValue(),'disposable-test-model');
  assert.deepEqual(errors,[]);
  await writeFile(OUT+'/seo-studio-report.json',JSON.stringify({pass:true,productionWrites:false,privateProxy:true,calendar:true,defaultOff:true,cancel:true,settingsPersistence:true,responsive:true},null,2));
  console.log('SEO_STUDIO_BROWSER_PASS');
