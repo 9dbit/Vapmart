@@ -140,7 +140,7 @@ try{
   await page.goto(BASE+'/');await page.getByRole('heading',{name:title,exact:true}).waitFor();
   await page.locator('[data-home-category="'+catA.slug+'"] .vm-home-category-head a').click();await page.waitForURL('**/catalog?category='+catA.slug);await page.locator('.vm-product-card').first().waitFor();assert.equal(await page.locator('.vm-product-card').count(),3);
   await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>document.documentElement.dataset.vapmartColorMode='light');
-  await page.goto(BASE+'/admin/articles/new');await page.getByLabel('Judul artikel',{exact:true}).fill('Panduan pesanan '+key);slug=await page.getByRole('textbox',{name:'Alamat artikel /berita/',exact:true}).inputValue();
+  await page.goto(BASE+'/admin/articles/new');await page.getByLabel('Judul artikel',{exact:true}).fill('Panduan pesanan '+key);slug=await page.locator('#va-article-slug').inputValue();
   await page.getByLabel(/^Ringkasan/).fill('Panduan melihat alamat dan informasi pesanan melalui akun Vapmart.');
   await page.getByLabel(/^Meta title/).fill('Judul SEO '+key);
   await page.getByLabel(/^Meta description/).fill('Deskripsi SEO untuk pengujian lokal.');
