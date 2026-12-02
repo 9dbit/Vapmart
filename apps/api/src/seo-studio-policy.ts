@@ -61,9 +61,9 @@ export function editorialBodyHash(article:ArticleInput){
 }
 export function validateEditorialCopy(article:ArticleInput,targetWords?:number){
  requirePublishable(article);
- const text=[article.title,article.slug,article.excerpt,article.seo?.title||'',article.seo?.description||'',...article.blocks.map(b=>b.text)].join(' ').normalize('NFKC');
+ const text=[article.title,article.slug,article.excerpt,article.coverAlt,article.seo?.title||'',article.seo?.description||'',...article.blocks.map(b=>b.text)].join(' ').normalize('NFKC');
  // A conservative gate for neutral digital-literacy articles, not a claim of comprehensive fact checking.
- if(/https?:\/\/|www\.|<[^>]*>|\b(?:nikotin|nicotine|vape|vaping|rokok|tobacco|liquid vape|pod vape|e-cigarette|e cigarette|diskon|promo|beli sekarang|checkout|kode voucher)\b/i.test(text))
+ if(prohibitedTopic.test(text)||/https?:\/\/|www\.|<[^>]*>/i.test(text))
   throw new BadRequestException('Konten di luar cakupan edukasi digital atau memerlukan tinjauan.');
  const words=article.blocks.filter(b=>b.type!=='heading').map(b=>b.text).join(' ').trim().split(/\s+/).length;
  if(words<250||words>2000||article.blocks.length<4)throw new BadRequestException('Artikel edukasi perlu 250–2.000 kata dan minimal empat blok.');
