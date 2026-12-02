@@ -16,10 +16,11 @@ CREATE TABLE content.seo_studio_jobs (
  status text NOT NULL DEFAULT 'planned' CHECK(status IN ('planned','generating','review','approved','published','failed','cancelled')),
  article_id uuid UNIQUE REFERENCES content.articles(id),
  created_by uuid NOT NULL,approved_by uuid,approved_version integer CHECK(approved_version>0),
- publish_at timestamptz,error_code text,
+ publish_at timestamptz,published_at timestamptz,error_code text,
  claimed_at timestamptz,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),
  CHECK(status NOT IN ('review','approved','published') OR article_id IS NOT NULL),
- CHECK(status NOT IN ('approved','published') OR (approved_by IS NOT NULL AND approved_version IS NOT NULL AND publish_at IS NOT NULL))
+ CHECK(status NOT IN ('approved','published') OR (approved_by IS NOT NULL AND approved_version IS NOT NULL AND publish_at IS NOT NULL)),
+ CHECK(status<>'published' OR published_at IS NOT NULL)
 );
 CREATE INDEX seo_studio_generation_due ON content.seo_studio_jobs(generate_at,id) WHERE status='planned';
 CREATE INDEX seo_studio_publication_due ON content.seo_studio_jobs(publish_at,id) WHERE status='approved';
