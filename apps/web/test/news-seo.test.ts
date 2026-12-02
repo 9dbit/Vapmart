@@ -86,3 +86,24 @@ test('XML sitemap escapes reserved characters and omits unknown lastmod',()=>{
   assert.ok(xml.includes('<lastmod>'+date+'</lastmod>'));
   assert.equal((xml.match(/<lastmod>/g)||[]).length,1);
 });
+
+test('editorial metadata overrides search and social copy without changing article headline or canonical',()=>{
+ const article=published('safe',{seo:{title:'Judul pencarian',description:'Deskripsi khusus pencarian.',noindex:true}});
+ const meta=articleMetadata(article,true);
+ assert.equal(meta.title,'Judul pencarian');
+ assert.equal(meta.description,'Deskripsi khusus pencarian.');
+ assert.equal(meta.openGraph?.title,'Judul pencarian');
+ assert.equal(meta.alternates?.canonical,newsArticleUrl('safe'));
+ assert.deepEqual(meta.robots,noIndex);
+ assert.equal(articleStructuredData(article)?.headline,article.title);
+ assert.deepEqual(articleMetadata({...article,seo:{title:'',description:'',noindex:false}},false).robots,noIndex);
+ assert.equal(articleMetadata({...article,seo:{title:'',description:'',noindex:false}},true).title,article.title);
+});
+test('sitemap excludes opted-out published articles without breaking source pagination',async()=>{
+ const excluded=published('excluded',{seo:{title:'',description:'',noindex:true}});
+ assert.deepEqual(await collectNewsSitemap(fixture([excluded])),[]);
+ const rows=Array.from({length:51},(_,i)=>published('entry-'+i,{seo:{title:'',description:'',noindex:i<50}}));
+ const entries=await collectNewsSitemap(fixture(rows));
+ assert.deepEqual(entries.map(e=>e.url),[newsListUrl(),newsArticleUrl('entry-50')]);
+ await assert.rejects(collectNewsSitemap(fixture([excluded,excluded])));
+});
