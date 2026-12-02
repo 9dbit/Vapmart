@@ -4,6 +4,7 @@ import type {Metadata} from 'next';
 import {cache} from 'react';
 import {getArticle} from '@/lib/content-api';
 import {ArticleBody,articleDate} from '@/components/article-body';
+import {NewsPageStart} from '@/components/news-page-start';
 
 export const dynamic='force-dynamic';
 const articleBySlug=cache(getArticle);
@@ -21,6 +22,7 @@ export default async function ArticlePage({params}:{params:Promise<{slug:string}
   const article=await articleBySlug(slug);
   if(!article)notFound();
   return <main className="main-container vm-news-page vm-news-detail">
+    <NewsPageStart routeKey={'article:'+article.slug}/>
     <nav className="vm-news-breadcrumb" aria-label="Breadcrumb"><Link href="/">Beranda</Link><span aria-hidden="true">/</span><Link href="/berita">Berita</Link><span aria-hidden="true">/</span><span aria-current="page">Artikel</span></nav>
     <article className="vm-article">
       <header className="vm-article-heading"><span className="vm-news-eyebrow">BERITA VAPMART</span><h1>{article.title}</h1><p className="vm-article-excerpt">{article.excerpt}</p><div className="vm-article-meta"><span>Vapmart</span><span aria-hidden="true">·</span><time dateTime={article.publishedAt||undefined}>{articleDate(article.publishedAt)}</time></div></header>

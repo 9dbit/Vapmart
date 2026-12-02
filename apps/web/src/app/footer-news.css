@@ -6,6 +6,9 @@ html body .vm-content-footer .vm-footer-social>a:focus-visible,
 html body .vm-content-footer .vm-footer-links>a:focus-visible{outline:2px solid var(--vm-brand-purple,#8310e8);outline-offset:4px}
 html body .vm-content-footer .vm-footer-links>a:hover{color:var(--vm-brand-purple,#8310e8)}
 html body .vm-content-footer .vm-footer-links>.vm-footer-news-link{font-weight:700;color:var(--vm-brand-purple,#8310e8)}
+/* Keep the Berita link on the shared brand color through interaction and
+   visited states; legacy footer hover rules have their own theme specificity. */
+html body .vm-content-footer.vm-reference-footer .vm-footer-links>a.vm-footer-news-link:is(:hover,:focus,:focus-visible,:active,:visited){color:var(--vm-brand-purple,#8310e8)}
 html[data-vapmart-color-mode="dark"] body .vm-content-footer .vm-footer-social>a{background:#352243}
 html[data-vapmart-color-mode="dark"] body .vm-content-footer .vm-footer-social>a:hover{background:#472b5b}
 html[data-vapmart-color-mode="dark"] body .vm-content-footer .vm-footer-links>.vm-footer-news-link{color:var(--vm-brand-purple,#8310e8)}
