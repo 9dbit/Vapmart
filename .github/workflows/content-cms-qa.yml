@@ -59,7 +59,7 @@ jobs:
       - name: Exercise real website editor and article publishing through Next, Nest and PostgreSQL
         env:
           VAPMART_NEWS_INDEXING_ENABLED: 'true'
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: |
           set -o pipefail
           mkdir -p artifacts/content-cms
@@ -76,6 +76,7 @@ jobs:
           trap 'kill "$SEO_PID" "$API_PID" "$WEB_PID" 2>/dev/null || true' EXIT
           node scripts/news-seo-disabled.mjs
           timeout --signal=TERM --kill-after=10s 120s node scripts/related-news-browser.mjs 2>&1 | tee artifacts/content-cms/related-browser.log
+          timeout --signal=TERM --kill-after=10s 120s node scripts/news-performance-browser.mjs 2>&1 | tee artifacts/content-cms/performance-browser.log
           git rev-parse HEAD > artifacts/content-cms/verified-source.txt
       - uses: actions/upload-artifact@v4
         if: always()
