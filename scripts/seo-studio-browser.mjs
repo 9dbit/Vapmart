@@ -23,9 +23,12 @@ try{
  await page.getByText('Belum ada jadwal. Buat kalender untuk memulai.',{exact:true}).waitFor();
  assert.equal(await page.locator('#va-studio-enabled').inputValue(),'off');
  assert.equal(await page.locator('#va-studio-frequency').inputValue(),'3');
+ await page.locator('#va-studio-words').selectOption('1000');
+ await page.locator('#va-studio-links').selectOption('2');
  await page.getByRole('button',{name:'Simpan konfigurasi',exact:true}).click();
  await page.getByRole('status').filter({hasText:'Konfigurasi tersimpan.'}).waitFor();
- await page.locator('#va-provider-model').fill('disposable-test-model');
+ await page.locator('#va-text-provider').selectOption('deepseek');
+ await page.locator('#va-provider-model').fill('deepseek-flash');
  await page.locator('#va-provider-key-action').selectOption('replace');
  assert.equal(await page.locator('#va-provider-key').getAttribute('type'),'password');
  assert.equal(await page.getByRole('button',{name:'Simpan provider',exact:true}).isDisabled(),true,'encryption unavailable must block key setup');
@@ -33,12 +36,21 @@ try{
  await page.getByRole('button',{name:'Simpan provider',exact:true}).click();
  await page.getByRole('status').filter({hasText:'Konfigurasi provider tersimpan.'}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Uji koneksi',exact:true}).isDisabled(),true);
- await page.getByRole('button',{name:'Buat kalender',exact:true}).click();
- await page.getByRole('status').filter({hasText:'Kalender topik berhasil disiapkan.'}).waitFor();
- assert.equal(await page.locator('.va-studio-job').count(),9);
- await page.locator('.va-studio-job').first().getByRole('button',{name:'Batalkan',exact:true}).click();
+ assert.equal(await page.getByRole('link',{name:'Visit DeepSeek ↗',exact:true}).getAttribute('href'),'https://platform.deepseek.com/');
+ await page.locator('#va-image-model').fill('gpt-image-2');
+ await page.getByRole('button',{name:'Simpan image provider',exact:true}).click();
+ await page.getByRole('status').filter({hasText:'Konfigurasi gambar tersimpan.'}).waitFor();
+ await page.locator('#va-studio-keywords').fill('privasi akun digital\ncadangan data pribadi');
+ await page.getByRole('button',{name:'Jadwalkan keyword',exact:true}).click();
+ await page.getByRole('status').filter({hasText:'Kalender keyword berhasil disiapkan.'}).waitFor();
+ assert.equal(await page.locator('.va-studio-job').count(),2);
+ const job=page.locator('.va-studio-job').filter({has:page.getByRole('heading',{name:'privasi akun digital',exact:true})});
+ assert.match(await job.textContent(),/1000 kata.*Maks\. 2 tautan/);
+ await job.getByRole('button',{name:'Batalkan',exact:true}).click();
  await page.getByRole('status').filter({hasText:'Jadwal dibatalkan.'}).waitFor();
- assert.equal(await page.locator('.va-studio-job').first().locator('.va-article-state').textContent(),'Dibatalkan');
+ assert.equal(await job.locator('.va-article-state').textContent(),'Dibatalkan');
+ await page.getByRole('heading',{name:'Google Search Console',exact:true}).waitFor();
+ assert.equal(await page.getByRole('link',{name:'Buka Search Console ↗',exact:true}).getAttribute('href'),'https://search.google.com/search-console');
  for(const width of [390,1440]){
   await page.setViewportSize({width,height:900});
   const geometry=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
@@ -46,9 +58,13 @@ try{
   await page.screenshot({path:OUT+'/seo-studio-'+width+'.png',fullPage:true,animations:'disabled'});
  }
  await page.reload();await page.locator('.va-studio-job').first().waitFor();
- assert.equal(await page.locator('.va-studio-job').count(),9);
+ assert.equal(await page.locator('.va-studio-job').count(),2);
  assert.equal(await page.locator('#va-studio-enabled').inputValue(),'off');
- assert.equal(await page.locator('#va-provider-model').inputValue(),'disposable-test-model');
+ assert.equal(await page.locator('#va-text-provider').inputValue(),'deepseek');
+ assert.equal(await page.locator('#va-provider-model').inputValue(),'deepseek-flash');
+ assert.equal(await page.locator('#va-image-model').inputValue(),'gpt-image-2');
+ assert.equal(await page.locator('#va-studio-words').inputValue(),'1000');
+ assert.equal(await page.locator('#va-studio-links').inputValue(),'2');
  assert.deepEqual(errors,[]);
  await writeFile(OUT+'/seo-studio-report.json',JSON.stringify({pass:true,productionWrites:false,privateProxy:true,calendar:true,defaultOff:true,cancel:true,settingsPersistence:true,responsive:true},null,2));
  console.log('SEO_STUDIO_BROWSER_PASS');
