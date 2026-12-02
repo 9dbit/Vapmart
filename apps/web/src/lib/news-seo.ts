@@ -45,17 +45,21 @@ export function listMetadata(page:number,hasArticles:boolean,enabled=newsIndexin
     openGraph:{type:'website',siteName:'Vapmart',locale:'id_ID',title,description,url},
     twitter:{card:'summary',title,description}};
 }
+export function articleSeoCopy(article:Pick<Article,'title'|'excerpt'|'seo'>){
+  return {title:article.seo?.title.trim()||article.title,description:article.seo?.description.trim()||article.excerpt};
+}
 export function articleMetadata(article:Article|null,enabled=newsIndexingEnabled()):Metadata{
   if(!article||article.status!=='published'||!validNewsSlug(article.slug)||!isoDate(article.publishedAt)){
     return {title:'Artikel tidak ditemukan',robots:noIndex};
   }
   const url=newsArticleUrl(article.slug),image=coverImage(article.coverUrl);
-  return {title:article.title,description:article.excerpt,alternates:{canonical:url},
-    robots:enabled?{index:true,follow:true}:noIndex,
-    openGraph:{type:'article',siteName:'Vapmart',locale:'id_ID',url,title:article.title,description:article.excerpt,
+  const {title,description}=articleSeoCopy(article);
+  return {title,description,alternates:{canonical:url},
+    robots:enabled&&article.seo?.noindex!==true?{index:true,follow:true}:noIndex,
+    openGraph:{type:'article',siteName:'Vapmart',locale:'id_ID',url,title,description,
       publishedTime:isoDate(article.publishedAt),modifiedTime:isoDate(article.updatedAt),
       images:image?[{url:image,alt:article.coverAlt}]:[]},
-    twitter:{card:image?'summary_large_image':'summary',title:article.title,description:article.excerpt,images:image?[image]:[]}};
+    twitter:{card:image?'summary_large_image':'summary',title,description,images:image?[image]:[]}};
 }
 export function articleStructuredData(article:Article){
   if(article.status!=='published'||!validNewsSlug(article.slug)||!isoDate(article.publishedAt))return null;
@@ -73,6 +77,7 @@ const maxSitemapArticles=1000;
 const sitemapPageSize=50;
 export async function collectNewsSitemap(read:(query:{page:number;pageSize:number})=>Promise<ArticleList>):Promise<SitemapEntry[]>{
   const articles=new Map<string,SitemapEntry>();
+  const seen=new Set<string>();
   let expectedTotal:number|undefined;
   for(let page=1;page<=maxSitemapArticles/sitemapPageSize;page++){
     const data=await read({page,pageSize:sitemapPageSize});
@@ -82,13 +87,14 @@ export async function collectNewsSitemap(read:(query:{page:number;pageSize:numbe
       data.hasMore!==(page*sitemapPageSize<data.total))throw Error('Invalid or changing sitemap source');
     expectedTotal=data.total;
     for(const article of data.items){
-      if(article.status!=='published'||!validNewsSlug(article.slug)||!isoDate(article.publishedAt)||articles.has(article.slug)){
+      if(article.status!=='published'||!validNewsSlug(article.slug)||!isoDate(article.publishedAt)||seen.has(article.slug)){
         throw Error('Invalid or duplicate published article');
       }
-      articles.set(article.slug,{url:newsArticleUrl(article.slug),lastModified:isoDate(article.updatedAt)||isoDate(article.publishedAt)});
+      seen.add(article.slug);
+      if(article.seo?.noindex!==true)articles.set(article.slug,{url:newsArticleUrl(article.slug),lastModified:isoDate(article.updatedAt)||isoDate(article.publishedAt)});
     }
     if(!data.hasMore){
-      if(articles.size!==expectedTotal)throw Error('Incomplete sitemap source');
+      if(seen.size!==expectedTotal)throw Error('Incomplete sitemap source');
       return articles.size?[{url:newsListUrl()},...articles.values()]:[];
     }
   }
