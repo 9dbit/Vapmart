@@ -9,7 +9,7 @@ import {slug as validateSlug} from './catalog-validation';
 import {parseArticle,parseArticleQuery,parseArticleState,parseWebsiteSave,requirePublishable,type ArticleInput} from './content-validation';
 
 const articleColumns=`id,title,slug,excerpt,CASE WHEN cover_asset_id IS NULL THEN '' ELSE '/api/media/'||cover_asset_id::text END AS "coverUrl",
- cover_alt AS "coverAlt",jsonb_build_object('title',seo_title,'description',seo_description,'noindex',seo_noindex) AS seo,status,version,published_at AS "publishedAt",created_at AS "createdAt",updated_at AS "updatedAt"`;
+ cover_alt AS "coverAlt",jsonb_build_object('title',seo_title,'description',seo_description,'noindex',seo_noindex) AS seo,related_limit AS "relatedLimit",editorial_education AS "editorialEducation",status,version,published_at AS "publishedAt",created_at AS "createdAt",updated_at AS "updatedAt"`;
 const articleSelect='SELECT '+articleColumns+',blocks FROM content.articles';
 const articleSummary='SELECT '+articleColumns+",'[]'::jsonb AS blocks FROM content.articles";
 type QueryClient=Pick<DatabaseService,'query'>;
