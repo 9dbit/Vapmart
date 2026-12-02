@@ -72,7 +72,7 @@ export async function generateEditorialDraft(job:{id:string;topic_key:string}){
   body:JSON.stringify({model:process.env.SEO_ARTICLE_AI_MODEL,messages:[
    {role:'system',content:'Write original neutral Indonesian digital-literacy education. No store promotion, products, sales, regulated goods, medical advice, unverifiable facts, invented citations, HTML, URLs, or external links. Use conditional wording where facts depend on context. Return a JSON object with title (max 160 chars), excerpt (10-320 chars), metaTitle (max 70 chars), metaDescription (max 170 chars), blocks (array of objects with type paragraph, heading, or list and text). Target 500-800 words in the body. Never claim to be a human expert.'},
    {role:'user',content:topic.title}],response_format:{type:'json_object'},max_completion_tokens:2500}),
-  signal:AbortSignal.timeout(60000)
+  redirect:'error',signal:AbortSignal.timeout(60000)
  });
  if(!res.ok)throw Error('PROVIDER_RESPONSE');
  const body=await res.json() as {choices?:{message?:{content?:unknown};finish_reason?:string}[]};
