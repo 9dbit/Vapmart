@@ -36,6 +36,9 @@ export function generationSlots(count:number,now=Date.now()):string[]{
  const day=86400000,offset=7*3600000,start=Math.floor((now+offset)/day)*day+day+9*3600000-offset;
  return Array.from({length:count},(_,i)=>new Date(start+Math.floor(i*7/count)*day).toISOString());
 }
+export function editorialBodyHash(article:ArticleInput){
+ return createHash('sha256').update(article.blocks.map(b=>b.text).join(' ').normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim()).digest('hex');
+}
 export function validateEditorialCopy(article:ArticleInput){
  requirePublishable(article);
  const text=[article.title,article.slug,article.excerpt,article.seo?.title||'',article.seo?.description||'',...article.blocks.map(b=>b.text)].join(' ').normalize('NFKC');
