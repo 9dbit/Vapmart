@@ -48,15 +48,17 @@ jobs:
       - name: Migrate twice and verify CMS HTTP lifecycle and restart persistence
         working-directory: apps/api
         run: npm run migrate && npm run migrate && node --import tsx --test test/integration/content-cms.ts
-      - name: Typecheck web and validate category grouping
+      - name: Typecheck web, category grouping and SEO policy
         working-directory: apps/web
-        run: npm run typecheck && node --import ../../apps/api/node_modules/tsx/dist/loader.mjs --test test/home-products.test.ts
+        run: npm run typecheck && node --import ../../apps/api/node_modules/tsx/dist/loader.mjs --test test/home-products.test.ts test/news-seo.test.ts
       - name: Build production web
         working-directory: apps/web
         run: npm run build
       - name: Install browser tooling
         run: npm install --no-save --no-audit --no-fund playwright@1.56.0 && npx playwright install --with-deps chromium
       - name: Exercise real website editor and article publishing through Next, Nest and PostgreSQL
+        env:
+          VAPMART_NEWS_INDEXING_ENABLED: 'true'
         timeout-minutes: 8
         run: |
           set -o pipefail
@@ -67,6 +69,12 @@ jobs:
           WEB_PID=$!
           trap 'kill "$API_PID" "$WEB_PID" 2>/dev/null || true' EXIT
           timeout --signal=TERM --kill-after=10s 420s node scripts/content-cms-browser.mjs 2>&1 | tee artifacts/content-cms/browser.log
+          # A second isolated web process verifies that production defaults remain closed,
+          # even when published fixture content exists.
+          (cd apps/web && PORT=3001 VAPMART_NEWS_INDEXING_ENABLED=false npm run start) > artifacts/content-cms/seo-disabled.log 2>&1 &
+          SEO_PID=$!
+          trap 'kill "$SEO_PID" "$API_PID" "$WEB_PID" 2>/dev/null || true' EXIT
+          node scripts/news-seo-disabled.mjs
           git rev-parse HEAD > artifacts/content-cms/verified-source.txt
       - uses: actions/upload-artifact@v4
         if: always()

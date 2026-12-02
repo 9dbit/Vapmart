@@ -17,6 +17,30 @@ for(let i=0;i<60;i++){
   await pause(500);
 }
 assert.ok(ready,'Real Next and fixture API must be running');
+const indexing=process.env.VAPMART_NEWS_INDEXING_ENABLED==='true';
+const seoFetch=path=>fetch(BASE+path,{headers:{'User-Agent':'Twitterbot'},signal:AbortSignal.timeout(20000)});
+const robotsResponse=await seoFetch('/robots.txt');
+assert.equal(robotsResponse.status,200);
+const robotsText=await robotsResponse.text();
+assert.match(robotsText,/Disallow: \/(?:\r?\n|$)/);
+if(indexing){
+  assert.ok(robotsText.includes('Allow: /berita$'));
+  assert.ok(robotsText.includes('Allow: /sitemap.xml$'));
+  assert.ok(robotsText.includes('Sitemap: https://vapmart.id/sitemap.xml'));
+}else{
+  assert.equal(robotsText.includes('Sitemap:'),false);
+  assert.equal(robotsText.includes('Allow:'),false);
+}
+assert.equal((await seoFetch('/sitemap.xml')).status,404,'empty or disabled sitemap is not advertised as a successful document');
+const assertSitemapArticle=async(slug,visible)=>{
+  const res=await seoFetch('/sitemap.xml');
+  if(!indexing||!visible){assert.equal(res.status,404);return;}
+  assert.equal(res.status,200);
+  assert.match(res.headers.get('content-type')||'',/application\/xml/);
+  const xml=await res.text();
+  assert.ok(xml.includes('<loc>https://vapmart.id/berita/'+slug+'</loc>'));
+  for(const path of ['/admin','/checkout','/akun','/catalog','/product/'])assert.equal(xml.includes('https://vapmart.id'+path),false);
+};
 const call=async(path,body,method='POST',token='fixture-admin')=>{
   const response=await fetch(BASE+path,{method:body===undefined?'GET':method,headers:{...(token?{authorization:'Bearer '+token}:{}),'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(20000)});
   return {status:response.status,data:await response.json()};
@@ -126,7 +150,9 @@ try{
   await page.getByRole('button',{name:'Pratinjau artikel',exact:true}).click();await page.getByRole('complementary',{name:'Pratinjau artikel'}).waitFor();assert.equal(await page.evaluate(()=>window.cmsInjected),undefined);
   await page.getByRole('button',{name:'Simpan draft',exact:true}).click();await page.waitForURL(/\/admin\/articles\/[0-9a-f-]{36}$/);articleId=page.url().split('/').pop();
   assert.equal((await call('/api/content/articles/'+slug,undefined,'GET','')).status,404);
+  await assertSitemapArticle(slug,false);
   await page.getByRole('button',{name:'Terbitkan artikel',exact:true}).click();await waitStatus('Artikel diterbitkan');assert.equal((await call('/api/content/articles/'+slug,undefined,'GET','')).status,200);
+  await assertSitemapArticle(slug,true);
   await shot('article-editor-published');
   await page.goto(BASE+'/');await page.locator('footer .vm-footer-news-link').click();await page.waitForURL(BASE+'/berita');await page.getByRole('heading',{name:'Panduan pesanan '+key,exact:true}).waitFor();await checkNewsArrival('footer to published news');await shot('news-desktop');
   await page.locator('footer').scrollIntoViewIfNeeded();
@@ -138,14 +164,22 @@ try{
   await checkNewsArrival('news listing to article');
   assert.equal(await page.evaluate(()=>window.cmsInjected),undefined);assert.equal(await page.locator('main .vm-article-body script').count(),0);assert.equal(await page.locator('main .vm-article-body ul li').count(),3);
   assert.equal((await page.locator('link[rel=canonical]').getAttribute('href')),'https://vapmart.id/berita/'+slug);
+  await page.waitForFunction(expected=>{const meta=document.querySelector('meta[name="robots"]');return meta&&meta.content===expected;},indexing?'index, follow':'noindex, nofollow');
+  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),'https://vapmart.id/berita/'+slug);
+  const structured=JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+  assert.equal(structured['@type'],'Article');
+  assert.equal(structured.url,'https://vapmart.id/berita/'+slug);
+  assert.equal(structured.headline,'Panduan pesanan '+key);
   for(const theme of ['light','dark']){await page.setViewportSize({width:390,height:844});await page.evaluate(theme=>document.documentElement.dataset.vapmartColorMode=theme,theme);await checkGeometry('article mobile '+theme);await shot('article-mobile-'+theme);}
   // Draft/unpublish/archive must remove both listing and detail, with refresh.
   await page.goto(BASE+'/admin/articles/'+articleId);await page.getByRole('button',{name:'Kembalikan ke draft',exact:true}).click();await waitStatus('Artikel menjadi draft');assert.equal((await call('/api/content/articles/'+slug,undefined,'GET','')).status,404);
+  await assertSitemapArticle(slug,false);
   await page.getByRole('button',{name:'Arsipkan artikel',exact:true}).click();await waitStatus('Artikel diarsipkan');await page.getByRole('button',{name:'Kembalikan ke draft',exact:true}).click();await waitStatus('Artikel menjadi draft');await page.getByRole('button',{name:'Terbitkan artikel',exact:true}).click();await waitStatus('Artikel diterbitkan');
+  await assertSitemapArticle(slug,true);
   await page.getByLabel('Judul artikel',{exact:true}).fill('Panduan pesanan terbaru '+key);await page.getByRole('button',{name:'Simpan perubahan',exact:true}).click();await waitStatus('Perubahan artikel tersimpan');assert.equal((await call('/api/content/articles/'+slug,undefined,'GET','')).data.title,'Panduan pesanan terbaru '+key);
   await page.reload();await page.getByLabel('Judul artikel',{exact:true}).waitFor();assert.equal(await page.getByLabel('Judul artikel',{exact:true}).inputValue(),'Panduan pesanan terbaru '+key);await checkGeometry('article admin mobile');await shot('article-editor-mobile');
   assert.deepEqual(routeFailures,[]);assert.deepEqual(runtimeErrors,[]);
-  await writeFile(OUT+'/report.json',JSON.stringify({pass:true,productionWrites:false,realNextProxy:true,realNestApi:true,realPostgres:true,websiteSaveReload:true,categoryProductLimit:true,sectionReordering:true,footerNews:true,footerNewsPurpleInteraction:true,newsArrivalBelowHeader:true,configuredSocialLink:true,articleImageUpload:true,draftPrivate:true,publish:true,unpublish:true,archiveRestore:true,stableSlug:true,safeTextRendering:true,responsive:geometry,requests},null,2));
+  await writeFile(OUT+'/report.json',JSON.stringify({pass:true,productionWrites:false,realNextProxy:true,realNestApi:true,realPostgres:true,websiteSaveReload:true,categoryProductLimit:true,sectionReordering:true,footerNews:true,footerNewsPurpleInteraction:true,seoMetadata:true,seoStructuredData:true,seoSitemapLifecycle:true,seoIndexingEnabled:indexing,newsArrivalBelowHeader:true,configuredSocialLink:true,articleImageUpload:true,draftPrivate:true,publish:true,unpublish:true,archiveRestore:true,stableSlug:true,safeTextRendering:true,responsive:geometry,requests},null,2));
   console.log('WEBSITE_NEWS_BROWSER_PASS');
 }catch(error){await shot('failure').catch(()=>{});await writeFile(OUT+'/failure.txt',String(error)+'\n'+await page.locator('body').innerText().catch(()=>''));throw error;}
 finally{await context.close();await browser.close();}

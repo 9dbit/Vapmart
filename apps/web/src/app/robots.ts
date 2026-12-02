@@ -1,2 +1,4 @@
 import type {MetadataRoute} from 'next';
-export default function robots():MetadataRoute.Robots { return {rules:{userAgent:'*',disallow:'/'}}; }
+import {newsRobots} from '@/lib/news-seo';
+export const dynamic='force-dynamic';
+export default function robots():MetadataRoute.Robots {return newsRobots();}
