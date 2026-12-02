@@ -50,7 +50,7 @@ jobs:
         run: npm run migrate && npm run migrate && node --import tsx --test test/integration/content-cms.ts
       - name: Typecheck web, category grouping and SEO policy
         working-directory: apps/web
-        run: npm run typecheck && node --import ../../apps/api/node_modules/tsx/dist/loader.mjs --test test/home-products.test.ts test/news-seo.test.ts
+        run: npm run typecheck && node --import ../../apps/api/node_modules/tsx/dist/loader.mjs --test test/home-products.test.ts test/news-seo.test.ts test/related-news.test.ts
       - name: Build production web
         working-directory: apps/web
         run: npm run build
@@ -59,7 +59,7 @@ jobs:
       - name: Exercise real website editor and article publishing through Next, Nest and PostgreSQL
         env:
           VAPMART_NEWS_INDEXING_ENABLED: 'true'
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: |
           set -o pipefail
           mkdir -p artifacts/content-cms
@@ -75,6 +75,8 @@ jobs:
           SEO_PID=$!
           trap 'kill "$SEO_PID" "$API_PID" "$WEB_PID" 2>/dev/null || true' EXIT
           node scripts/news-seo-disabled.mjs
+          timeout --signal=TERM --kill-after=10s 120s node scripts/related-news-browser.mjs 2>&1 | tee artifacts/content-cms/related-browser.log
+          timeout --signal=TERM --kill-after=10s 120s node scripts/news-performance-browser.mjs 2>&1 | tee artifacts/content-cms/performance-browser.log
           git rev-parse HEAD > artifacts/content-cms/verified-source.txt
       - uses: actions/upload-artifact@v4
         if: always()

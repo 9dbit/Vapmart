@@ -86,3 +86,11 @@ test('publication requires content, and public filters cannot request unpublishe
  assert.throws(()=>parseArticleQuery({pageSize:'51'}));
  assert.throws(()=>parseArticleQuery({status:'unknown'}));
 });
+
+test('article SEO overrides are optional, bounded and cannot accept canonical or script settings',()=>{
+ const input=draft(),seo={title:'Judul pencarian',description:'Ringkasan khusus pencarian.',noindex:true};
+ assert.equal(parseArticle(input).seo,undefined);
+ assert.deepEqual(parseArticle({...input,seo}).seo,seo);
+ assert.deepEqual(parseArticle({...input,seo:{title:'',description:'',noindex:false}}).seo,{title:'',description:'',noindex:false});
+ for(const invalid of [null,{}, {...seo,noindex:'false'},{...seo,title:'x'.repeat(71)},{...seo,description:'x'.repeat(171)},{...seo,title:'A\nB'},{...seo,canonical:'https://elsewhere.invalid/'}])assert.throws(()=>parseArticle({...input,seo:invalid}));
+});

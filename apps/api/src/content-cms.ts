@@ -9,7 +9,7 @@ import {slug as validateSlug} from './catalog-validation';
 import {parseArticle,parseArticleQuery,parseArticleState,parseWebsiteSave,requirePublishable,type ArticleInput} from './content-validation';
 
 const articleColumns=`id,title,slug,excerpt,CASE WHEN cover_asset_id IS NULL THEN '' ELSE '/api/media/'||cover_asset_id::text END AS "coverUrl",
- cover_alt AS "coverAlt",status,version,published_at AS "publishedAt",created_at AS "createdAt",updated_at AS "updatedAt"`;
+ cover_alt AS "coverAlt",jsonb_build_object('title',seo_title,'description',seo_description,'noindex',seo_noindex) AS seo,status,version,published_at AS "publishedAt",created_at AS "createdAt",updated_at AS "updatedAt"`;
 const articleSelect='SELECT '+articleColumns+',blocks FROM content.articles';
 const articleSummary='SELECT '+articleColumns+",'[]'::jsonb AS blocks FROM content.articles";
 type QueryClient=Pick<DatabaseService,'query'>;
@@ -81,8 +81,8 @@ export class ContentCmsService {
     return (await client.query(articleSelect+' WHERE id=$1',[prior.id])).rows[0];
    }
    const coverId=await this.cover(client,input.coverUrl);
-   const row=(await client.query(`INSERT INTO content.articles(request_key,request_hash,title,slug,excerpt,cover_asset_id,cover_alt,blocks,created_by,updated_by)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$9) RETURNING id`,[idempotencyKey,fingerprint,input.title,input.slug,input.excerpt,coverId,input.coverAlt,JSON.stringify(input.blocks),who])).rows[0];
+   const row=(await client.query(`INSERT INTO content.articles(request_key,request_hash,title,slug,excerpt,cover_asset_id,cover_alt,blocks,created_by,updated_by,seo_title,seo_description,seo_noindex)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$9,$10,$11,$12) RETURNING id`,[idempotencyKey,fingerprint,input.title,input.slug,input.excerpt,coverId,input.coverAlt,JSON.stringify(input.blocks),who,input.seo?.title??'',input.seo?.description??'',input.seo?.noindex??false])).rows[0];
    const after=(await client.query(articleSelect+' WHERE id=$1',[row.id])).rows[0];
    await this.audit(client,who,'article',after.id,'create_draft',null,after);return after;
   }));
@@ -95,7 +95,8 @@ export class ContentCmsService {
    if(before.status==='published')requirePublishable(input);
    const coverId=await this.cover(client,input.coverUrl);
    await client.query(`UPDATE content.articles SET title=$2,slug=$3,excerpt=$4,cover_asset_id=$5,cover_alt=$6,blocks=$7::jsonb,
-    version=version+1,updated_by=$8,updated_at=now() WHERE id=$1`,[id,input.title,input.slug,input.excerpt,coverId,input.coverAlt,JSON.stringify(input.blocks),who]);
+    seo_title=coalesce($9,seo_title),seo_description=coalesce($10,seo_description),seo_noindex=coalesce($11,seo_noindex),
+    version=version+1,updated_by=$8,updated_at=now() WHERE id=$1`,[id,input.title,input.slug,input.excerpt,coverId,input.coverAlt,JSON.stringify(input.blocks),who,input.seo?.title??null,input.seo?.description??null,input.seo?.noindex??null]);
    const after=(await client.query(articleSelect+' WHERE id=$1',[id])).rows[0];
    await this.audit(client,who,'article',id,'update',before,after);return after;
   }));
