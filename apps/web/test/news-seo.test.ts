@@ -32,7 +32,8 @@ test('published articles have canonical metadata, valid image URLs, dates and so
   assert.equal(meta.openGraph?.url,newsArticleUrl(article.slug));
   assert.equal(meta.openGraph?.siteName,'Vapmart');
   assert.deepEqual(meta.openGraph?.images,[{url:'https://vapmart.id'+article.coverUrl,alt:'Sampul'}]);
-  assert.equal(meta.twitter?.card,'summary_large_image');
+  assert.ok(meta.twitter && 'card' in meta.twitter);
+  assert.equal(meta.twitter.card,'summary_large_image');
   assert.deepEqual(articleMetadata(article,false).robots,noIndex);
 });
 test('private, missing and malformed articles never produce indexable metadata or structured data',()=>{
