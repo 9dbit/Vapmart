@@ -47,7 +47,7 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
   return this.overview();
  }
  async plan(actor:Principal,raw:unknown){
-  const who=requireActor(actor),requested=parseKeywordPlan(raw);
+  const who=requireActor(actor),requested=parseKeywordPlan(raw),startNow=V.record(raw,['keywords','startNow']).startNow===true;
   await this.db.transaction(async c=>{
    const settings=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];
    const existing=(await c.query('SELECT topic_key,topic_title,status,generate_at FROM content.seo_studio_jobs')).rows;
@@ -55,10 +55,11 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    const topics=(requested??editorialTopics).filter(t=>!keys.has(t.key)&&!titles.has(t.title.normalize('NFKC').toLowerCase()));
    if(!topics.length)throw new ConflictException('Semua keyword sudah pernah dijadwalkan.');
    if(existing.filter(j=>!['published','cancelled'].includes(j.status)).length+topics.length>100)throw new ConflictException('Antrean aktif maksimal 100 keyword; selesaikan atau batalkan jadwal lama.');
+   if(startNow&&existing.some(j=>['planned','generating'].includes(j.status)))throw new ConflictException('Antrean generasi masih aktif. Jadwalkan batch berikutnya tanpa mulai sekarang.');
    const latest=existing.filter(j=>['planned','generating'].includes(j.status)).reduce((max,j)=>Math.max(max,Date.parse(j.generate_at)),Date.now());
    const slots=generationSlots(settings.articlesPerWeek,latest);
    for(let i=0;i<topics.length;i++){
-    const t=topics[i],at=new Date(Date.parse(slots[i%slots.length])+Math.floor(i/slots.length)*7*86400000).toISOString();
+    const t=topics[i],at=i===0&&startNow?new Date().toISOString():new Date(Date.parse(slots[i%slots.length])+Math.floor(i/slots.length)*7*86400000).toISOString();
     await c.query('INSERT INTO content.seo_studio_jobs(topic_key,topic_title,generate_at,created_by,target_words,internal_links,auto_cover) VALUES($1,$2,$3,$4,$5,$6,$7)',[t.key,t.title,at,who,requested?settings.targetWords:null,settings.internalLinks,settings.autoCover]);
    }
   });
