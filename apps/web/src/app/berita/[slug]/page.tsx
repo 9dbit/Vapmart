@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import type {Metadata} from 'next';
-import {cache} from 'react';
+import {cache,Suspense} from 'react';
+import {RelatedNews} from '@/components/related-news';
 import {getArticle} from '@/lib/content-api';
 import {articleMetadata,articleStructuredData,safeJsonLd,noIndex} from '@/lib/news-seo';
 import {ArticleBody,articleDate} from '@/components/article-body';
@@ -32,5 +33,6 @@ export default async function ArticlePage({params}:{params:Promise<{slug:string}
       <ArticleBody blocks={article.blocks}/>
       <footer className="vm-article-footer"><Link href="/berita">← Semua berita</Link><Link href="/catalog" className="vm-news-button">Jelajahi produk</Link></footer>
     </article>
+    <Suspense fallback={null}><RelatedNews article={article}/></Suspense>
   </main>;
 }
