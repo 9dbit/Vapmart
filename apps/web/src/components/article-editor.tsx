@@ -5,11 +5,12 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useContentAdmin} from './content-admin-shell';
 import {CatalogNotice} from './catalog-admin-shell';
 import {ArticleBody,articleDate} from './article-body';
-import type {Article,ArticleBlock,ArticleStatus} from '@/lib/content-types';
+import {emptyArticleSeo,type Article,type ArticleBlock,type ArticleStatus,type ArticleSeo} from '@/lib/content-types';
+import {ArticleSeoEditor} from './article-seo-editor';
 
-type Draft=Pick<Article,'title'|'slug'|'excerpt'|'coverUrl'|'coverAlt'|'blocks'>;
-const emptyDraft=():Draft=>({title:'',slug:'',excerpt:'',coverUrl:'',coverAlt:'',blocks:[]});
-const asDraft=(article:Article):Draft=>({title:article.title,slug:article.slug,excerpt:article.excerpt,coverUrl:article.coverUrl,coverAlt:article.coverAlt,blocks:article.blocks});
+type Draft=Pick<Article,'title'|'slug'|'excerpt'|'coverUrl'|'coverAlt'|'blocks'>&{seo:ArticleSeo};
+const emptyDraft=():Draft=>({title:'',slug:'',excerpt:'',coverUrl:'',coverAlt:'',blocks:[],seo:{...emptyArticleSeo}});
+const asDraft=(article:Article):Draft=>({title:article.title,slug:article.slug,excerpt:article.excerpt,coverUrl:article.coverUrl,coverAlt:article.coverAlt,blocks:article.blocks,seo:{...(article.seo??emptyArticleSeo)}});
 const blockLabels:Record<ArticleBlock['type'],string>={paragraph:'Paragraf',heading:'Subjudul',list:'Daftar',quote:'Kutipan'};
 const statusLabels:Record<ArticleStatus,string>={draft:'Draft',published:'Terbit',archived:'Arsip'};
 const slugFrom=(title:string)=>title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,120).replace(/-$/,'');
@@ -48,10 +49,11 @@ export function ArticleEditor({id}:{id?:string}){
   function blockChange(index:number,key:'text'|'type',value:string){setDraft(current=>({...current,blocks:current.blocks.map((block,n)=>n===index?{...block,[key]:value}:block)}));setMessage('');}
   function addBlock(){if(draft.blocks.length>=100)return;change('blocks',[...draft.blocks,{id:crypto.randomUUID(),type:blockType,text:''}]);}
   function moveBlock(index:number,direction:-1|1){const next=[...draft.blocks],other=index+direction;if(other<0||other>=next.length)return;[next[index],next[other]]=[next[other],next[index]];change('blocks',next);}
-  function payload():Draft{return {...draft,title:draft.title.trim(),slug:draft.slug.trim(),excerpt:draft.excerpt.trim(),coverAlt:draft.coverAlt.trim(),blocks:draft.blocks.filter(b=>b.text.trim()).map(b=>({...b,text:b.text.trim()}))};}
+  function payload():Draft{return {...draft,title:draft.title.trim(),slug:draft.slug.trim(),excerpt:draft.excerpt.trim(),coverAlt:draft.coverAlt.trim(),seo:{title:draft.seo.title.trim(),description:draft.seo.description.trim(),noindex:draft.seo.noindex},blocks:draft.blocks.filter(b=>b.text.trim()).map(b=>({...b,text:b.text.trim()}))};}
   function validate(next:Draft,publish:boolean){
     if(next.title.length<3||next.title.length>160)throw Error('Isi judul artikel sepanjang 3–160 karakter.');
     if(next.excerpt.length>320)throw Error('Ringkasan maksimal 320 karakter.');
+    if(next.seo.title.length>70||next.seo.description.length>170||/[\x00-\x1f\x7f]/.test(next.seo.title+next.seo.description))throw Error('Meta title dan description harus satu baris, dengan panjang maksimal 70 dan 170 karakter.');
     if(next.blocks.reduce((sum,block)=>sum+block.text.length,0)>100000)throw Error('Isi artikel maksimal 100.000 karakter.');
     if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(next.slug)||next.slug.length>120)throw Error('Alamat artikel hanya boleh berisi huruf kecil, angka, dan tanda hubung.');
     if(next.coverUrl&&!next.coverAlt)throw Error('Isi deskripsi gambar agar gambar sampul dapat dipahami semua pembaca.');
@@ -105,6 +107,7 @@ export function ArticleEditor({id}:{id?:string}){
               <label className="vc-wide">Ringkasan<textarea rows={3} maxLength={320} value={draft.excerpt} onChange={e=>change('excerpt',e.target.value)} placeholder="Pengantar singkat yang tampil di halaman Berita"/><small className="vc-muted">{draft.excerpt.length}/320 karakter · Minimal 10 karakter untuk diterbitkan.</small></label>
             </div>
           </section>
+          <ArticleSeoEditor title={draft.title} excerpt={draft.excerpt} slug={draft.slug} coverUrl={draft.coverUrl} coverAlt={draft.coverAlt} seo={draft.seo} status={article?.status} onChange={value=>change('seo',value)}/>
           <section className="vc-panel"><h2>Gambar sampul</h2><p className="vc-muted">Opsional. JPG, PNG, atau WebP maksimal 1,5 MiB.</p>
             {draft.coverUrl&&<div className="va-cover-editor"><img src={draft.coverUrl} alt={draft.coverAlt||'Pratinjau gambar sampul'} width={640} height={400}/><button type="button" onClick={()=>{change('coverUrl','');change('coverAlt','')}}>Hapus gambar sampul</button></div>}
             <label className="va-cover-upload">{draft.coverUrl?'Ganti gambar':'Unggah gambar'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{void uploadCover(e.currentTarget.files?.[0]||null);e.currentTarget.value=''}}/></label>
