@@ -4,7 +4,9 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-const home=readFileSync('apps/web/src/app/page.tsx','utf8');
+const page=readFileSync('apps/web/src/app/page.tsx','utf8');
+const home=readFileSync('apps/web/src/components/home-sections.tsx','utf8');
+const defaults=readFileSync('apps/web/src/lib/content-types.ts','utf8');
 const preview=readFileSync('apps/web/src/components/home-member-card.tsx','utf8');
 const auth=readFileSync('apps/web/src/components/customer-auth-panel.tsx','utf8');
 const css=readFileSync('apps/web/src/app/club-compact.css','utf8');
@@ -12,8 +14,12 @@ const layout=readFileSync('apps/web/src/app/layout.tsx','utf8');
 const memberCard=readFileSync('apps/web/src/components/member-card.tsx','utf8');
 const memberHub=readFileSync('apps/web/src/components/member-hub.tsx','utf8');
 
-assert.match(home,/<section className="main-container vm-trendora-member" id="promo" aria-labelledby="vm-club-title">/);
-assert.match(home,/<h2 id="vm-club-title">Belanja lebih seru jadi member\.<\/h2>/);
+assert.match(page,/<HomeSections config=\{website\.config\}/,'public home renders the saved layout through HomeSections');
+assert.match(home,/<section className="main-container vm-trendora-member" id=\{id\('promo'\)\} aria-labelledby=\{id\('vm-club-title'\)\}>/);
+assert.match(home,/<h2 id=\{id\('vm-club-title'\)\}>\{config\.membershipTitle\}<\/h2>/,'Club heading comes from editable homepage settings');
+assert.match(home,/<p>\{config\.membershipText\}<\/p>/,'Club copy comes from editable homepage settings');
+assert.match(defaults,/membershipTitle:'Belanja lebih seru jadi member\.'/,'approved Club heading remains the default');
+assert.match(defaults,/membershipText:'Akun, Coin, dan benefit dalam satu tempat\.'/,'approved Club copy remains the default');
 assert.match(home,/href="\/member-2" className="vm-trendora-member-link"/);
 assert.match(home,/<HomeMemberCard\/>/);
 assert.match(preview,/fetch\('\/api\/member'/,'preview must fetch authenticated member data');
