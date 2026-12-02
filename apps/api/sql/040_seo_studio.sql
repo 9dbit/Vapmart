@@ -17,7 +17,7 @@ CREATE TABLE content.seo_studio_jobs (
  article_id uuid UNIQUE REFERENCES content.articles(id),
  created_by uuid NOT NULL,approved_by uuid,approved_version integer CHECK(approved_version>0),
  publish_at timestamptz,published_at timestamptz,error_code text,
- claimed_at timestamptz,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),
+ claimed_at timestamptz,claim_token uuid,content_hash char(64) UNIQUE,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),
  CHECK(status NOT IN ('review','approved','published') OR article_id IS NOT NULL),
  CHECK(status NOT IN ('approved','published') OR (approved_by IS NOT NULL AND approved_version IS NOT NULL AND publish_at IS NOT NULL)),
  CHECK(status<>'published' OR published_at IS NOT NULL)
