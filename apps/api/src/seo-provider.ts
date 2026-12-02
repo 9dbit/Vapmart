@@ -25,19 +25,19 @@ export function modelProvider(model:string):TextProvider|null{
 export function providerMasterKey(value=process.env.SEO_PROVIDER_ENCRYPTION_KEY):Buffer|null {
  return typeof value==='string'&&/^[a-f0-9]{64}$/i.test(value)?Buffer.from(value,'hex'):null;
 }
-export function sealProviderKey(value:string,key:Buffer):string {
+export function sealProviderKey(value:string,key:Buffer,context:Buffer=aad):string {
  const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);
- cipher.setAAD(aad);
+ cipher.setAAD(context);
  const ciphertext=Buffer.concat([cipher.update(value,'utf8'),cipher.final()]);
  return ['v1',iv.toString('base64url'),cipher.getAuthTag().toString('base64url'),ciphertext.toString('base64url')].join('.');
 }
-export function openProviderKey(value:string,key:Buffer):string {
+export function openProviderKey(value:string,key:Buffer,context:Buffer=aad):string {
  const [version,iv,tag,body,...rest]=value.split('.');
  if(version!=='v1'||!iv||!tag||!body||rest.length)throw Error('INVALID_PROVIDER_CIPHERTEXT');
  const nonce=Buffer.from(iv,'base64url'),authTag=Buffer.from(tag,'base64url');
  if(nonce.length!==12||authTag.length!==16)throw Error('INVALID_PROVIDER_CIPHERTEXT');
  const decipher=createDecipheriv('aes-256-gcm',key,nonce);
- decipher.setAAD(aad);decipher.setAuthTag(authTag);
+ decipher.setAAD(context);decipher.setAuthTag(authTag);
  return Buffer.concat([decipher.update(Buffer.from(body,'base64url')),decipher.final()]).toString('utf8');
 }
 export function parseProviderUpdate(raw:unknown){
