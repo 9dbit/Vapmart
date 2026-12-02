@@ -6,11 +6,13 @@ import {AdminBrandLogo} from '@/components/admin-brand-logo';
 import '../app/admin-v27.css';
 import '../app/admin-visual-system.css';
 
-export type AdminSection='overview'|'products'|'warehouses'|'brands'|'orders'|'vouchers'|'fulfillment'|'courier'|'shipping'|'media'|'settings';
+export type AdminSection='overview'|'products'|'warehouses'|'brands'|'orders'|'vouchers'|'fulfillment'|'courier'|'shipping'|'media'|'settings'|'articles'|'website';
 const sections:{key:AdminSection;name:string;symbol:string;hint?:string}[]=[
  {key:'settings',name:'Pengaturan',symbol:'⚙'},
  {key:'overview',name:'Ringkasan',symbol:'▦'},
  {key:'products',name:'Produk & SKU',symbol:'◫'},
+ {key:'articles',name:'Artikel & Berita',symbol:'▤'},
+ {key:'website',name:'Tampilan Website',symbol:'▦'},
  {key:'media',name:'Media & Aset',symbol:'▧'},
  {key:'brands',name:'Brand & Akses',symbol:'◇'},
  {key:'warehouses',name:'Gudang & Stok',symbol:'▤'},
@@ -23,10 +25,12 @@ const sections:{key:AdminSection;name:string;symbol:string;hint?:string}[]=[
 export const adminTitles:Record<AdminSection,string>={
  settings:'Pengaturan',overview:'Dashboard',products:'Produk & SKU',media:'Media & Aset',brands:'Brand & Akses',
  warehouses:'Gudang & Stok',orders:'Pesanan',vouchers:'Voucher & Promo',fulfillment:'Fulfillment',
- courier:'Courier Ops',shipping:'Pengiriman'
+ courier:'Courier Ops',shipping:'Pengiriman',articles:'Artikel & Berita',website:'Tampilan Website'
 };
 export const adminDescriptions:Record<AdminSection,string>={
  settings:'Kelola profil dan identitas toko.',
+ articles:'Tulis, tinjau, dan terbitkan artikel untuk halaman Berita.',
+ website:'Atur isi dan susunan halaman depan tanpa mengedit kode.',
  overview:'Seluruh aktivitas toko dalam satu tampilan.',
  products:'Kelola SKU, informasi, foto, dan publikasi secara terukur.',
  media:'Tinjau dan atur media asli dari sumber yang terlindungi.',
@@ -43,7 +47,7 @@ export function AdminWorkspace({active,onNavigate,onLogout,email,children}:{
 }){
  const [open,setOpen]=useState(false);const router=useRouter();
  useEffect(()=>setOpen(false),[active]);
- const navigate=(s:AdminSection)=>{setOpen(false);if(s==='settings'){router.push('/admin/settings');return;}if(s==='products'){router.push('/admin/products');return;}if(s==='orders'){router.push('/admin/orders');return;}if(s==='vouchers'){router.push('/admin/vouchers');return;}onNavigate(s);};
+ const navigate=(s:AdminSection)=>{setOpen(false);if(s==='articles'||s==='website'){router.push('/admin/'+s);return;}if(s==='settings'){router.push('/admin/settings');return;}if(s==='products'){router.push('/admin/products');return;}if(s==='orders'){router.push('/admin/orders');return;}if(s==='vouchers'){router.push('/admin/vouchers');return;}onNavigate(s);};
  return <div className="vma27-workspace">
   <a className="vma27-skip-link" href="#admin-main">Langsung ke konten</a>
   {open&&<button type="button" className="vma27-nav-backdrop" aria-label="Tutup navigasi lewat overlay" onClick={()=>setOpen(false)}/>}

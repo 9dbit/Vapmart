@@ -1,0 +1,93 @@
+/* Product-led homepage. Shared with the admin's unsaved layout preview. */
+html body .vm-product-home{padding-bottom:24px;container-type:inline-size;container-name:vmhome}
+html body .vm-product-home .vm-home-section{min-width:0}
+html body .vm-product-home .vm-home-section-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:0 0 18px;min-width:0}
+html body .vm-product-home .vm-home-section-head h2{margin:0;font-size:clamp(20px,2.15vw,29px);font-weight:750;line-height:1.2;letter-spacing:-.035em;color:var(--vm-text,#29232f);overflow-wrap:anywhere}
+html body .vm-product-home .vm-home-section-head>a,
+html body .vm-product-home .vm-home-category-head>a,
+html body .vm-product-home .vm-home-empty>a{display:inline-flex;align-items:center;gap:4px;color:var(--vm-brand-purple,#8310e8);font-size:12px;font-weight:700;line-height:1.3;text-decoration:none;flex:none;min-height:36px}
+html body .vm-product-home .vm-home-section-head>a svg,
+html body .vm-product-home .vm-home-category-head>a svg,
+html body .vm-product-home .vm-home-empty>a svg{width:15px;height:15px}
+html body .vm-product-home .vm-home-section-head>a:hover,
+html body .vm-product-home .vm-home-category-head>a:hover{text-decoration:underline;text-underline-offset:3px}
+html body .vm-product-home .vm-live-categories{margin-top:26px;margin-bottom:30px}
+html body .vm-product-home .vm-live-categories .vm-trendora-category-grid{display:flex;gap:clamp(12px,2vw,26px);overflow-x:auto;padding:3px 2px 12px;scrollbar-width:thin;scrollbar-color:#d7bae9 transparent;scroll-snap-type:x proximity}
+html body .vm-product-home .vm-live-categories .vm-trendora-category{flex:0 0 112px;min-width:0;max-width:112px;scroll-snap-align:start;white-space:normal;justify-content:flex-start}
+html body .vm-product-home .vm-live-categories .vm-trendora-category-image{display:grid;place-items:center;width:85px;height:85px;background:#f2e9fb;color:var(--vm-brand-purple,#8310e8)}
+html body .vm-product-home .vm-live-categories .vm-trendora-category-image>svg{width:30px;height:30px}
+html body .vm-product-home .vm-live-categories .vm-trendora-category-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;text-overflow:ellipsis;text-align:center;overflow-wrap:anywhere;max-width:100%;min-height:2.8em;font-size:12px;line-height:1.4}
+html body .vm-product-home .vm-home-products{margin-top:22px;margin-bottom:32px;padding-top:0;padding-bottom:0}
+html body .vm-product-home .vm-home-products-head{margin-bottom:24px}
+html body .vm-product-home .vm-home-product-group+.vm-home-product-group{margin-top:34px;padding-top:28px;border-top:1px solid #ebe5f0}
+html body .vm-product-home .vm-home-category-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px;min-width:0}
+html body .vm-product-home .vm-home-category-head h3{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.3;color:var(--vm-text,#29232f);overflow-wrap:anywhere}
+html body .vm-product-home .vm-home-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px;padding:0;margin:0;min-width:0}
+html body .vm-product-home .vm-home-product-grid .vm-product-card{min-width:0;margin:0}
+html body .vm-product-home .vm-home-product-grid .product-art{aspect-ratio:1;min-height:0}
+html body .vm-product-home .vm-home-product-grid .product-art img{width:100%;height:100%;object-fit:contain}
+html body .vm-product-home .vm-home-empty{padding:35px 20px;text-align:center;border:1px solid #e7dcef;border-radius:20px;background:#faf7fd}
+html body .vm-product-home .vm-home-empty h3{font-size:20px;margin:14px 0 7px}
+html body .vm-product-home .vm-home-empty p,
+html body .vm-product-home .vm-home-brand-empty,
+html body .vm-product-home .vm-home-category-notice{font-size:13px;line-height:1.6;color:#74667e}
+html body .vm-product-home .vm-home-category-notice{margin:0 0 22px}
+html body .vm-product-home .vm-home-empty-icon{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:18px;background:#f0e2fc;color:var(--vm-brand-purple,#8310e8)}
+html body .vm-product-home .vm-home-empty-icon svg{width:26px;height:26px}
+html body .vm-product-home .vm-home-brand-empty{padding:18px 0;margin:0}
+html body .vm-product-home a:focus-visible{outline:2px solid var(--vm-brand-purple,#8310e8);outline-offset:4px;border-radius:8px}
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-section-head h2,
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-category-head h3{color:#f4eef8}
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-live-categories .vm-trendora-category-image{background:#30213e}
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-product-group+.vm-home-product-group{border-color:#38303e}
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-empty{background:#211928;border-color:#40334b;color:#f4eef8}
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-empty-icon{background:#352044}
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-empty p,
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-brand-empty,
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-category-notice{color:#c1b2cd}
+@media(min-width:1400px){html body .vm-product-home .vm-home-product-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:1023px){html body .vm-product-home .vm-home-product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 14px}}
+@media(max-width:767px){
+  html body .vm-product-home .vm-live-categories{margin-top:20px;margin-bottom:20px}
+  html body .vm-product-home .vm-home-section-head{gap:10px;margin-bottom:12px}
+  html body .vm-product-home .vm-home-section-head h2{font-size:20px}
+  html body .vm-product-home .vm-home-section-head>a,
+  html body .vm-product-home .vm-home-category-head>a{font-size:11px}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category{flex-basis:76px;max-width:76px}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-image{width:61px;height:61px}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-title{font-size:11px}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-grid{gap:13px}
+  html body .vm-product-home .vm-home-products{margin-top:20px;margin-bottom:24px}
+  html body .vm-product-home .vm-home-products-head{margin-bottom:18px}
+  html body .vm-product-home .vm-home-category-head{margin-bottom:10px}
+  html body .vm-product-home .vm-home-category-head h3{font-size:16px}
+  html body .vm-product-home .vm-home-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 12px}
+  html body .vm-product-home .vm-home-product-group+.vm-home-product-group{margin-top:24px;padding-top:20px}
+}
+@media(prefers-reduced-motion:reduce){html body .vm-product-home .vm-trendora-category{transition:none}}
+/* A phone preview lives inside a desktop admin window, so its own width—not
+   the window width—must select the product grid and compact Club geometry. */
+@container vmhome (max-width:767px){
+  html body .vm-product-home .main-container{padding-left:16px;padding-right:16px}
+  html body .vm-product-home .vm-home-section-head{gap:10px;margin-bottom:12px}
+  html body .vm-product-home .vm-home-section-head h2{font-size:20px}
+  html body .vm-product-home .vm-home-section-head>a,
+  html body .vm-product-home .vm-home-category-head>a{font-size:11px}
+  html body .vm-product-home .vm-home-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 12px}
+  html body .vm-product-home .vm-home-category-head h3{font-size:16px}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category{flex-basis:76px;max-width:76px}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-image{width:61px;height:61px}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-title{font-size:11px}
+  html body .vm-product-home .vm-collection .vm-product-card .product-copy h3{font-size:13px}
+  html body .vm-product-home .vm-collection .vm-product-card .product-copy .vm-product-tile-price .vm-product-current-price{font-size:16px}
+  html body .vm-product-home .vm-trendora-member{grid-template-columns:minmax(0,1fr) minmax(110px,37%);gap:11px;margin:14px 12px 20px;padding:16px 14px;border-radius:18px}
+  html body .vm-product-home .vm-trendora-member h2{max-width:19ch;font-size:20px}
+  html body .vm-product-home .vm-trendora-member p{font-size:11px;line-height:1.38;margin:0 0 12px}
+  html body .vm-product-home .vm-trendora-member-link{gap:7px;min-height:35px;padding:8px 12px;font-size:11px}
+  html body .vm-product-home .vm-home-member-preview{max-width:150px}
+  html body .vm-product-home .vm-club-mini-card{padding:9px 10px;border-radius:12px}
+  html body .vm-product-home .vm-club-mini-top img{width:75px;max-width:70%;padding:2px 3px}
+  html body .vm-product-home .vm-club-mini-top>span{font-size:7px}
+  html body .vm-product-home .vm-club-mini-identity strong{font-size:11px}
+  html body .vm-product-home .vm-club-mini-status{font-size:8px}
+}

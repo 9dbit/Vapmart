@@ -40,9 +40,11 @@ try{
  mode='empty';await page.getByRole('button',{name:'Coba lagi'}).click();
  await page.waitForFunction(()=>!document.querySelector('[data-catalog-state="unavailable"]'));
  mode='503';await page.goto('http://127.0.0.1:3000/',{waitUntil:'networkidle'});
- assert.equal(await page.locator('.vm-carousel-slide').count(),3,'hero structure remains');
- assert.equal(await page.locator('.vm-trendora-category-image img').count(),5,'category structure remains');
- assert.equal(await page.locator('[data-catalog-state="unavailable"]').count(),2,'products and brands report their own failure');
+ assert.equal(await page.locator('.vm-carousel-slide').count(),0,'upstream failure must not invent banner data');
+ assert.equal(await page.locator('.vm-trendora-category').count(),0,'unavailable category tree must not show archive category shortcuts');
+ assert.equal(await page.locator('.vm-reference-news-card,.vm-restored-reference-card').count(),0,'home contains no historical news or product placeholders');
+ assert.equal(await page.locator('[data-catalog-state="unavailable"]').count(),3,'banner, products and brands report their own failure');
+ assert.equal(await page.locator('footer a[href="/berita"]').count(),1,'news entry remains reachable during an upstream outage');
  await page.screenshot({path:'artifacts/cp37a/upstream-failure-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:3000/catalog',{waitUntil:'networkidle'});
@@ -52,7 +54,7 @@ try{
  await page.waitForURL(u=>u.pathname==='/admin');
  assert.equal(await page.locator('.vma27-sidebar').count(),0);
  assert.equal(await page.locator('.vma27-access-page').count(),1);
- console.log('CP37A_LOCAL_BROWSER_PASS',{empty:true,error503:true,invalid:true,retry:true,heroSlides:3,categories:5,historical:19,mobile,liveNetwork:false});
+ console.log('CP37A_LOCAL_BROWSER_PASS',{empty:true,error503:true,invalid:true,retry:true,homeOutageSections:3,homeArchivePlaceholders:0,catalogHistorical:19,mobile,liveNetwork:false});
  await verifyAdminCandidate(browser);
  await context.close();
 }catch(error){

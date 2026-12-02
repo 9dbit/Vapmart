@@ -11,7 +11,7 @@ import {formatIDR,type Product} from '@/lib/types';
 const categoryIcons:Record<string,IconName>={all:'categories',home:'home',accessories:'bag',lifestyle:'star',decor:'decor',electronics:'electronics'};
 const sortOptions=[['newest','Terbaru'],['priceLow','Harga terendah'],['priceHigh','Harga tertinggi']] as const;
 
-function ProductCard({product,index}:{product:Product;index:number}){
+export function ProductCard({product,index}:{product:Product;index:number}){
   const {add}=useCart();
   const soldOut=product.stock_qty<=0,unpriced=product.price_idr<=0,unavailable=product.available===false;
   const canAdd=!soldOut&&!unpriced&&!unavailable;

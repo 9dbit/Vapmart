@@ -15,23 +15,37 @@ try{
   await sleep(7000);
  }
  assert.ok(deployed,'Restored homepage and brand login not deployed');
- await page.locator('.vm-carousel-shell').waitFor();
- assert.equal(await page.locator('.vm-carousel-slide').count(),3,'restore three original hero slides');
- assert.equal(await page.locator('.vm-trendora-category-image img').count(),5,'restore all original category thumbnails');
- await page.waitForFunction(()=>{
-   const first=document.querySelector('.vm-carousel-slide img');
-   const tiles=[...document.querySelectorAll('.vm-trendora-category-image img')];
-   return first instanceof HTMLImageElement&&first.complete&&first.naturalWidth>0
-     &&tiles.length===5&&tiles.every(i=>i instanceof HTMLImageElement&&i.complete&&i.naturalWidth>0);
- },null,{timeout:16000});
- assert.equal(await page.locator('.vm-reference-news-card').count(),10,'restore historic editorial grid');
- assert.ok(await page.locator('.vm-restored-archived-brands .vm-brand-card').count()===12
-  ||await page.locator('.vm-brand-rail .vm-brand-card').count()>0,'restore brand rail and original logo references');
- const refCards=page.locator('.vm-restored-reference-card');
- assert.ok(await refCards.count()>0,'restore historical visual product cards when live catalog is empty');
- assert.equal(await refCards.locator('button').count(),0,'historical cards must have no buy button');
- assert.equal(await refCards.locator('a').count(),0,'historical cards must not link to checkout');
- assert.ok(await page.locator('.vm-trendora-categories .vm-trendora-see-all').isVisible(),'catalog entry available');
+ const [websiteResponse,heroResponse,categoryResponse,productResponse]=await Promise.all([
+  page.request.get(BASE+'/api/content/website'),page.request.get(BASE+'/api/hero-banners'),
+  page.request.get(BASE+'/api/catalog/categories'),page.request.get(BASE+'/api/products')
+ ]);
+ assert.equal(websiteResponse.status(),200,'published homepage settings must be available');
+ assert.equal(heroResponse.status(),200,'hero source must be available');
+ assert.equal(categoryResponse.status(),200,'live category source must be available');
+ assert.equal(productResponse.status(),200,'live product source must be available');
+ const website=(await websiteResponse.json()).config,heroSlides=(await heroResponse.json()).items;
+ const liveCategories=(await categoryResponse.json()).items,liveProducts=(await productResponse.json()).items;
+ const visible=id=>website.sections.some(section=>section.id===id&&section.visible);
+ assert.equal(await page.locator('.vm-carousel-slide').count(),visible('hero')?heroSlides.length:0,'home uses the configured live hero list');
+ const categoryLinks=await page.locator('.vm-trendora-category').evaluateAll(links=>links.map(link=>({href:link.getAttribute('href'),name:link.textContent.trim()})));
+ for(const link of categoryLinks){
+  const slug=new URL(link.href,'https://local.invalid').searchParams.get('category');
+  assert.ok(liveCategories.some(category=>category.slug===slug&&category.name===link.name),'category shortcut must link to a real active category');
+ }
+ if(!visible('categories'))assert.equal(categoryLinks.length,0,'hidden category navigation stays hidden');
+ assert.equal(await page.locator('.vm-reference-news-card').count(),0,'archived editorial grid was removed from home');
+ assert.equal(await page.locator('main .vm-restored-reference-card').count(),0,'home does not substitute historical photographs for live products');
+ assert.equal(await page.locator('.vm-home-products').count(),1,'product section remains the homepage focus');
+ const productCards=page.locator('.vm-home-product-group .vm-product-card');
+ if(liveProducts.length===0)assert.equal(await productCards.count(),0,'empty live catalog must not create synthetic product cards');
+ if(liveProducts.length>0&&website.categoryIds.length===0)assert.ok(await productCards.count()>0,'live products appear in automatic category mode');
+ assert.equal(await page.locator('footer a[href="/berita"]').count(),1,'footer has a Berita entry');
+ assert.equal(await page.locator('footer a[href="/berita"]').evaluate(e=>e.previousElementSibling?.textContent),'Metode pembayaran di checkout','Berita follows payment information');
+ assert.equal((await page.request.get(BASE+'/berita')).status(),200,'news listing is reachable');
+ const socialLinks=page.locator('.vm-footer-social>a');
+ assert.equal(await socialLinks.count(),Object.values(website.socials).filter(Boolean).length,'only configured social profiles are linked');
+ assert.equal(await socialLinks.locator('svg').count(),await socialLinks.count(),'social marks use vector logos');
+ await page.waitForFunction(()=>[...document.querySelectorAll('.vm-carousel-slide[aria-hidden="false"] img,.vm-trendora-category-image img')].every(image=>image instanceof HTMLImageElement&&image.complete&&image.naturalWidth>0),null,{timeout:16000});
  await page.goto(BASE+'/brand-partner',{waitUntil:'domcontentloaded',timeout:30000});
  assert.equal(await page.locator('.vm-reference-card').count(),0,'brand page must not display archived products');
  await page.goto(BASE+'/catalog',{waitUntil:'domcontentloaded',timeout:30000});
@@ -94,12 +108,14 @@ try{
  assert.equal(archive.status(),404,'legacy archive API must not be publicly exposed');
  await page.setViewportSize({width:390,height:844});
  await page.goto(BASE+'/',{waitUntil:'domcontentloaded',timeout:30000});
- await page.waitForFunction(()=>{
+ if(visible('hero')&&heroSlides.length){
+  await page.waitForFunction(()=>{
    const first=document.querySelector('.vm-carousel-slide img');
    return first instanceof HTMLImageElement&&first.complete&&first.naturalWidth>0;
- },null,{timeout:14000});
- const mobileBanner=await page.locator('.vm-carousel-slide img').first().evaluate(image=>image.currentSrc);
- assert.ok(mobileBanner.includes('/legacy/banners/mobile-01.png'),'mobile breakpoint must load real mobile banner image');
+  },null,{timeout:14000});
+  const mobileBanner=await page.locator('.vm-carousel-slide img').first().evaluate(image=>image.currentSrc);
+  assert.ok(mobileBanner.endsWith(heroSlides[0].mobile),'mobile breakpoint loads the configured mobile banner image');
+ }
  const mobile=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth}));
  assert.ok(mobile.scrollWidth<=mobile.innerWidth+3,'homepage mobile overflow '+JSON.stringify(mobile));
  await page.goto(BASE+'/brand/login',{waitUntil:'domcontentloaded',timeout:30000});
@@ -110,5 +126,5 @@ try{
  const adminMobile=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth}));
  assert.ok(adminMobile.scrollWidth<=adminMobile.innerWidth+3,'admin login mobile overflow '+JSON.stringify(adminMobile));
  assert.equal(await page.locator('.vma27-sidebar').count(),0,'admin mobile nav must stay hidden for anonymous sessions');
- console.log('VAPMART_ADMIN_UNIFIED_ACCESS_UI_SMOKE_SUCCESS',{mobile,brandMobile,adminMobile,banners:3,categories:5,archivePreview:'read-only',booking:false});
+ console.log('VAPMART_ADMIN_UNIFIED_ACCESS_UI_SMOKE_SUCCESS',{mobile,brandMobile,adminMobile,banners:heroSlides.length,categories:categoryLinks.length,homepage:'products-by-category',news:'footer-link',catalogArchive:'read-only',booking:false});
 }finally{await browser.close();}
