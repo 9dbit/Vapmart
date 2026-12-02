@@ -142,6 +142,11 @@ try{
   await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>document.documentElement.dataset.vapmartColorMode='light');
   await page.goto(BASE+'/admin/articles/new');await page.getByLabel('Judul artikel',{exact:true}).fill('Panduan pesanan '+key);slug=await page.getByLabel('Alamat artikel',{exact:false}).inputValue();
   await page.getByLabel(/^Ringkasan/).fill('Panduan melihat alamat dan informasi pesanan melalui akun Vapmart.');
+  await page.getByLabel(/^Meta title/).fill('Judul SEO '+key);
+  await page.getByLabel(/^Meta description/).fill('Deskripsi SEO untuk pengujian lokal.');
+  assert.equal(await page.getByLabel(/^Canonical URL/).inputValue(),'https://vapmart.id/berita/'+slug);
+  await page.getByRole('button',{name:'Berbagi sosial',exact:true}).click();
+  assert.ok(await page.getByLabel('Pratinjau berbagi sosial',{exact:true}).getByText('Judul SEO '+key,{exact:true}).isVisible());
   const cover=await sharp({create:{width:960,height:600,channels:3,background:'#8310e8'}}).png().toBuffer();
   await page.locator('input[type=file]').setInputFiles({name:'panduan.png',mimeType:'image/png',buffer:cover});await waitStatus('Gambar siap.');await page.getByLabel('Deskripsi gambar',{exact:true}).fill('Sampul panduan informasi pesanan');
   await page.getByRole('button',{name:'+ Tambah bagian',exact:true}).click();await page.getByLabel('Paragraf 1',{exact:true}).fill('Buka akun untuk melihat informasi alamat dan status pesanan. Perubahan alamat dapat diperiksa sebelum checkout.');
@@ -166,11 +171,28 @@ try{
   assert.equal((await page.locator('link[rel=canonical]').getAttribute('href')),'https://vapmart.id/berita/'+slug);
   await page.waitForFunction(expected=>{const meta=document.querySelector('meta[name="robots"]');return meta&&meta.content===expected;},indexing?'index, follow':'noindex, nofollow');
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),'https://vapmart.id/berita/'+slug);
+  assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'),'Judul SEO '+key);
+  assert.equal(await page.locator('meta[name="description"]').getAttribute('content'),'Deskripsi SEO untuk pengujian lokal.');
   const structured=JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
   assert.equal(structured['@type'],'Article');
   assert.equal(structured.url,'https://vapmart.id/berita/'+slug);
   assert.equal(structured.headline,'Panduan pesanan '+key);
   for(const theme of ['light','dark']){await page.setViewportSize({width:390,height:844});await page.evaluate(theme=>document.documentElement.dataset.vapmartColorMode=theme,theme);await checkGeometry('article mobile '+theme);await shot('article-mobile-'+theme);}
+  // Excluding from indexing does not make a published article private.
+  await page.goto(BASE+'/admin/articles/'+articleId);
+  await page.getByLabel(/^Visibilitas mesin pencari/).selectOption('exclude');
+  await page.getByRole('button',{name:'Simpan perubahan',exact:true}).click();await waitStatus('Perubahan artikel tersimpan');
+  const excluded=await call('/api/content/articles/'+slug,undefined,'GET','');
+  assert.equal(excluded.status,200);assert.equal(excluded.data.seo.noindex,true);
+  await assertSitemapArticle(slug,false);
+  const noindexHtml=await (await seoFetch('/berita/'+slug)).text();
+  assert.match(noindexHtml,/<meta name="robots" content="noindex, nofollow"\s*\/?\s*>/i);
+  await page.reload();
+  assert.equal(await page.getByLabel(/^Meta title/).inputValue(),'Judul SEO '+key);
+  assert.equal(await page.getByLabel(/^Visibilitas mesin pencari/).inputValue(),'exclude');
+  await page.getByLabel(/^Visibilitas mesin pencari/).selectOption('inherit');
+  await page.getByRole('button',{name:'Simpan perubahan',exact:true}).click();await waitStatus('Perubahan artikel tersimpan');
+  await assertSitemapArticle(slug,true);
   // Draft/unpublish/archive must remove both listing and detail, with refresh.
   await page.goto(BASE+'/admin/articles/'+articleId);await page.getByRole('button',{name:'Kembalikan ke draft',exact:true}).click();await waitStatus('Artikel menjadi draft');assert.equal((await call('/api/content/articles/'+slug,undefined,'GET','')).status,404);
   await assertSitemapArticle(slug,false);
@@ -179,7 +201,7 @@ try{
   await page.getByLabel('Judul artikel',{exact:true}).fill('Panduan pesanan terbaru '+key);await page.getByRole('button',{name:'Simpan perubahan',exact:true}).click();await waitStatus('Perubahan artikel tersimpan');assert.equal((await call('/api/content/articles/'+slug,undefined,'GET','')).data.title,'Panduan pesanan terbaru '+key);
   await page.reload();await page.getByLabel('Judul artikel',{exact:true}).waitFor();assert.equal(await page.getByLabel('Judul artikel',{exact:true}).inputValue(),'Panduan pesanan terbaru '+key);await checkGeometry('article admin mobile');await shot('article-editor-mobile');
   assert.deepEqual(routeFailures,[]);assert.deepEqual(runtimeErrors,[]);
-  await writeFile(OUT+'/report.json',JSON.stringify({pass:true,productionWrites:false,realNextProxy:true,realNestApi:true,realPostgres:true,websiteSaveReload:true,categoryProductLimit:true,sectionReordering:true,footerNews:true,footerNewsPurpleInteraction:true,seoMetadata:true,seoStructuredData:true,seoSitemapLifecycle:true,seoIndexingEnabled:indexing,newsArrivalBelowHeader:true,configuredSocialLink:true,articleImageUpload:true,draftPrivate:true,publish:true,unpublish:true,archiveRestore:true,stableSlug:true,safeTextRendering:true,responsive:geometry,requests},null,2));
+  await writeFile(OUT+'/report.json',JSON.stringify({pass:true,productionWrites:false,realNextProxy:true,realNestApi:true,realPostgres:true,websiteSaveReload:true,categoryProductLimit:true,sectionReordering:true,footerNews:true,footerNewsPurpleInteraction:true,seoMetadata:true,seoEditorPersistence:true,seoArticleNoindex:true,seoStructuredData:true,seoSitemapLifecycle:true,seoIndexingEnabled:indexing,newsArrivalBelowHeader:true,configuredSocialLink:true,articleImageUpload:true,draftPrivate:true,publish:true,unpublish:true,archiveRestore:true,stableSlug:true,safeTextRendering:true,responsive:geometry,requests},null,2));
   console.log('WEBSITE_NEWS_BROWSER_PASS');
 }catch(error){await shot('failure').catch(()=>{});await writeFile(OUT+'/failure.txt',String(error)+'\n'+await page.locator('body').innerText().catch(()=>''));throw error;}
 finally{await context.close();await browser.close();}
