@@ -1,12 +1,12 @@
 import {BadRequestException,ConflictException,Injectable,Logger,NotFoundException,OnModuleDestroy,OnModuleInit} from '@nestjs/common';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import type {PoolClient} from 'pg';
 import {DatabaseService} from './database';
 import type {Principal} from './auth';
 import {requireActor,assertVersion} from './data-integrity';
 import {requireUuid} from './warehouses';
 import {parseArticle} from './content-validation';
-import {editorialTopics,generateEditorialDraft,generationSlots,parseApproval,parseStudioSettings,studioProviderReady,studioWorkerEnabled,validateEditorialCopy} from './seo-studio-policy';
+import {editorialTopics,generateEditorialDraft,generationSlots,parseApproval,parseStudioSettings,studioProviderReady,studioWorkerEnabled,validateEditorialCopy,editorialBodyHash} from './seo-studio-policy';
 import * as V from './catalog-validation';
 
 const settingsQuery='SELECT enabled,articles_per_week AS "articlesPerWeek",version,updated_at AS "updatedAt" FROM content.seo_studio_settings WHERE singleton=true';
@@ -130,7 +130,8 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
     await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='ADMIN_REVOKED',updated_at=now() WHERE id=$1",[row.id]);return null;
    }
    await c.query('INSERT INTO content.seo_studio_attempts(job_id) VALUES($1)',[row.id]);
-   await c.query("UPDATE content.seo_studio_jobs SET status='generating',claimed_at=now(),updated_at=now() WHERE id=$1",[row.id]);return row;
+   const token=randomUUID();
+   await c.query("UPDATE content.seo_studio_jobs SET status='generating',claimed_at=now(),claim_token=$2,updated_at=now() WHERE id=$1",[row.id,token]);return {...row,claim_token:token};
   });
   if(!job)return;
   try{
@@ -138,18 +139,22 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    await this.db.transaction(async c=>{
     const s=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];
     const live=(await c.query('SELECT * FROM content.seo_studio_jobs WHERE id=$1 FOR UPDATE',[job.id])).rows[0];
-    if(live?.status!=='generating')return;
+    if(live?.status!=='generating'||live.claim_token!==job.claim_token)return;
     if(!s?.enabled||!await this.isActiveAdmin(c,live.created_by)){
      await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='STUDIO_PAUSED',updated_at=now() WHERE id=$1",[job.id]);return;
+    }
+    const contentHash=editorialBodyHash(input);
+    if((await c.query('SELECT 1 FROM content.seo_studio_jobs WHERE content_hash=$1 AND id<>$2 LIMIT 1',[contentHash,job.id])).rows.length){
+     await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='DUPLICATE_CONTENT',updated_at=now() WHERE id=$1",[job.id]);return;
     }
     const fingerprint=createHash('sha256').update(JSON.stringify(input)).digest('hex');
     const article=(await c.query("INSERT INTO content.articles(request_key,request_hash,title,slug,excerpt,cover_alt,blocks,created_by,updated_by,seo_title,seo_description,seo_noindex) VALUES($1,$2,$3,$4,$5,'',$6::jsonb,$7,$7,$8,$9,true) RETURNING *",[job.id,fingerprint,input.title,input.slug,input.excerpt,JSON.stringify(input.blocks),live.created_by,input.seo?.title??'',input.seo?.description??''])).rows[0];
     await c.query("INSERT INTO content.cms_audit(entity_type,entity_id,actor_id,action,after_data) VALUES('article',$1,$2,'seo_generate_draft',$3::jsonb)",[article.id,live.created_by,JSON.stringify(article)]);
-    await c.query("UPDATE content.seo_studio_jobs SET status='review',article_id=$2,error_code=NULL,updated_at=now() WHERE id=$1",[job.id,article.id]);
+    await c.query("UPDATE content.seo_studio_jobs SET status='review',article_id=$2,content_hash=$3,error_code=NULL,updated_at=now() WHERE id=$1",[job.id,article.id,contentHash]);
    });
   }catch{
    // Never log provider body, secret, generated article, or customer information.
-   await this.db.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='GENERATION_REVIEW_REQUIRED',updated_at=now() WHERE id=$1 AND status='generating'",[job.id]);
+   await this.db.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='GENERATION_REVIEW_REQUIRED',updated_at=now() WHERE id=$1 AND status='generating' AND claim_token=$2",[job.id,job.claim_token]);
   }
  }
  async tick(){
