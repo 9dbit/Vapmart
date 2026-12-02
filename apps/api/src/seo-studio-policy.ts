@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {parseArticle,requirePublishable} from './content-validation';
 import type {ArticleInput} from './content-validation';
 import * as V from './catalog-validation';
+import type {SeoProviderConfig} from './seo-provider';
 
 export const editorialTopics=[
  {key:'kata-sandi-unik',title:'Membuat kata sandi unik dan mudah dikelola'},
@@ -17,7 +18,6 @@ export const editorialTopics=[
 ] as const;
 export const modes=[1,3,5,7] as const;
 export function studioWorkerEnabled(value=process.env.VAPMART_SEO_STUDIO_WORKER_ENABLED){return value==='true';}
-export function studioProviderReady(){return !!(process.env.SEO_ARTICLE_AI_API_KEY?.trim()&&process.env.SEO_ARTICLE_AI_MODEL?.trim());}
 export function parseStudioSettings(raw:unknown){
  const x=V.record(raw,['enabled','articlesPerWeek','expectedVersion']);
  if(typeof x.enabled!=='boolean'||!modes.includes(x.articlesPerWeek))throw new BadRequestException('Konfigurasi SEO Studio tidak valid.');
@@ -66,13 +66,13 @@ export function parseGeneratedDraft(raw:unknown,job:{id:string;topic_key:string}
  validateEditorialCopy(result);
  return result;
 }
-export async function generateEditorialDraft(job:{id:string;topic_key:string}){
+export async function generateEditorialDraft(job:{id:string;topic_key:string},provider:SeoProviderConfig){
  const topic=editorialTopics.find(t=>t.key===job.topic_key);
- if(!topic||!studioProviderReady())throw Error('PROVIDER_UNAVAILABLE');
+ if(!topic||!provider.apiKey||!provider.model)throw Error('PROVIDER_UNAVAILABLE');
  // No customer information, catalog data, or arbitrary user prompts are supplied.
  const res=await fetch('https://api.openai.com/v1/chat/completions',{
-  method:'POST',headers:{Authorization:'Bearer '+process.env.SEO_ARTICLE_AI_API_KEY,'Content-Type':'application/json'},
-  body:JSON.stringify({model:process.env.SEO_ARTICLE_AI_MODEL,messages:[
+  method:'POST',headers:{Authorization:'Bearer '+provider.apiKey,'Content-Type':'application/json'},
+  body:JSON.stringify({model:provider.model,messages:[
    {role:'system',content:'Write original neutral Indonesian digital-literacy education. No store promotion, products, sales, regulated goods, medical advice, unverifiable facts, invented citations, HTML, URLs, or external links. Use conditional wording where facts depend on context. Return a JSON object with title (max 160 chars), excerpt (10-320 chars), metaTitle (max 70 chars), metaDescription (max 170 chars), blocks (array of objects with type paragraph, heading, or list and text). Target 500-800 words in the body. Never claim to be a human expert.'},
    {role:'user',content:topic.title}],response_format:{type:'json_object'},max_completion_tokens:2500}),
   redirect:'error',signal:AbortSignal.timeout(60000)
