@@ -2,11 +2,12 @@ import {NextRequest,NextResponse} from 'next/server';
 const id='[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const adminDetail=new RegExp('^articles/'+id+'$','i');
 const adminState=new RegExp('^articles/'+id+'/state$','i');
+const seoJobAction=new RegExp('^seo-studio/jobs/'+id+'/(approve|cancel|retry)$','i');
 const publicDetail=/^articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export async function contentProxy(req:NextRequest,segments:string[],scope:'admin'|'public'){
   const path=segments.join('/');
   const methods=scope==='public'?(path==='website'||path==='articles'||path.length<=129&&publicDetail.test(path)?['GET']:[]):
-    path==='website'?['GET','PATCH']:path==='articles'?['GET','POST']:adminDetail.test(path)?['GET','PATCH']:adminState.test(path)?['POST']:[];
+    path==='seo-studio'?['GET']:path==='seo-studio/settings'?['PATCH']:path==='seo-studio/plan'||seoJobAction.test(path)?['POST']:path==='website'?['GET','PATCH']:path==='articles'?['GET','POST']:adminDetail.test(path)?['GET','PATCH']:adminState.test(path)?['POST']:[];
   if(!methods.length)return NextResponse.json({message:'Route tidak ditemukan'},{status:404});
   if(!methods.includes(req.method))return NextResponse.json({message:'Metode tidak didukung'},{status:405,headers:{allow:methods.join(', ')}});
   const authorization=req.headers.get('authorization')||'';
