@@ -3,22 +3,23 @@ import {createHash,randomUUID} from 'node:crypto';
 import type {PoolClient} from 'pg';
 import {DatabaseService} from './database';
 import {SeoProviderService} from './seo-provider';
+import {SeoImageProviderService,generateSeoCover,persistSeoCover} from './seo-image-provider';
 import type {Principal} from './auth';
 import {requireActor,assertVersion} from './data-integrity';
 import {requireUuid} from './warehouses';
 import {parseArticle} from './content-validation';
-import {editorialTopics,generateEditorialDraft,generationSlots,parseApproval,parseStudioSettings,studioWorkerEnabled,validateEditorialCopy,editorialBodyHash} from './seo-studio-policy';
+import {editorialTopics,generateEditorialDraft,generationSlots,parseApproval,parseKeywordPlan,parseStudioSettings,studioWorkerEnabled,validateEditorialCopy,editorialBodyHash} from './seo-studio-policy';
 import * as V from './catalog-validation';
 
-const settingsQuery='SELECT enabled,articles_per_week AS "articlesPerWeek",version,updated_at AS "updatedAt" FROM content.seo_studio_settings WHERE singleton=true';
-const jobColumns='id,topic_key AS "topicKey",topic_title AS "topicTitle",generate_at AS "generateAt",status,article_id AS "articleId",publish_at AS "publishAt",published_at AS "publishedAt",approved_version AS "approvedVersion",error_code AS "errorCode",updated_at AS "updatedAt"';
+const settingsQuery='SELECT enabled,articles_per_week AS "articlesPerWeek",target_words AS "targetWords",internal_links AS "internalLinks",auto_cover AS "autoCover",version,updated_at AS "updatedAt" FROM content.seo_studio_settings WHERE singleton=true';
+const jobColumns='id,topic_key AS "topicKey",topic_title AS "topicTitle",target_words AS "targetWords",internal_links AS "internalLinks",auto_cover AS "autoCover",generate_at AS "generateAt",status,article_id AS "articleId",publish_at AS "publishAt",published_at AS "publishedAt",approved_version AS "approvedVersion",error_code AS "errorCode",updated_at AS "updatedAt"';
 
 @Injectable()
 export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
  private timer?:ReturnType<typeof setInterval>;
  private busy=false;
  private readonly logger=new Logger(SeoStudioService.name);
- constructor(private readonly db:DatabaseService,private readonly provider:SeoProviderService){}
+ constructor(private readonly db:DatabaseService,private readonly provider:SeoProviderService,private readonly imageProvider:SeoImageProviderService){}
  onModuleInit(){
   if(!studioWorkerEnabled())return;
   this.timer=setInterval(()=>{void this.tick().catch(()=>this.logger.warn('SEO_STUDIO_TICK_FAILED'));},60000);
@@ -27,30 +28,38 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
  onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
  async overview(){
   const settings=(await this.db.query(settingsQuery)).rows[0];
-  const jobs=(await this.db.query('SELECT '+jobColumns+' FROM content.seo_studio_jobs ORDER BY generate_at,id LIMIT 100')).rows;
+  const jobs=(await this.db.query('SELECT '+jobColumns+' FROM content.seo_studio_jobs ORDER BY (status IN ('planned','generating','review','approved','failed')) DESC,generate_at,id LIMIT 100')).rows;
   const provider=await this.provider.summary();
-  return {settings,workerEnabled:studioWorkerEnabled(),providerConfigured:provider.verified,provider,mode:'review',jobs,availableTopics:editorialTopics.length};
+  const imageProvider=await this.imageProvider.summary();
+  const indexing=(await this.db.query(`SELECT a.id,a.title,a.slug,a.version,a.seo_noindex AS "noindex",a.published_at AS "publishedAt",
+   coalesce(r.reviewed_version=a.version,false) AS reviewed,r.reviewed_at AS "reviewedAt"
+   FROM content.articles a LEFT JOIN content.seo_indexing_review r ON r.article_id=a.id
+   WHERE a.editorial_education=true AND a.status='published' ORDER BY a.published_at DESC,a.id LIMIT 100`)).rows.map(a=>({...a,url:'https://vapmart.id/berita/'+a.slug}));
+  return {settings,workerEnabled:studioWorkerEnabled(),providerConfigured:provider.verified,provider,imageProvider,indexing,mode:'review',jobs,availableTopics:editorialTopics.length};
  }
  async save(actor:Principal,raw:unknown){
   const who=requireActor(actor),input=parseStudioSettings(raw);
   await this.db.transaction(async c=>{
    const before=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];
    assertVersion(before.version,input.expectedVersion);
-   await c.query('UPDATE content.seo_studio_settings SET enabled=$1,articles_per_week=$2,version=version+1,updated_by=$3,updated_at=now() WHERE singleton=true',[input.enabled,input.articlesPerWeek,who]);
+   await c.query('UPDATE content.seo_studio_settings SET enabled=$1,articles_per_week=$2,target_words=coalesce($4,target_words),internal_links=coalesce($5,internal_links),auto_cover=coalesce($6,auto_cover),version=version+1,updated_by=$3,updated_at=now() WHERE singleton=true',[input.enabled,input.articlesPerWeek,who,input.targetWords??null,input.internalLinks??null,input.autoCover??null]);
   });
   return this.overview();
  }
  async plan(actor:Principal,raw:unknown){
-  const who=requireActor(actor);V.record(raw,[]);
+  const who=requireActor(actor),requested=parseKeywordPlan(raw);
   await this.db.transaction(async c=>{
    const settings=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];
-   const existing=new Set((await c.query('SELECT topic_key FROM content.seo_studio_jobs')).rows.map(r=>r.topic_key));
-   const topics=editorialTopics.filter(t=>!existing.has(t.key));
-   if(!topics.length)throw new ConflictException('Semua topik kurasi sudah dijadwalkan.');
-   const slots=generationSlots(settings.articlesPerWeek);
+   const existing=(await c.query('SELECT topic_key,topic_title,status,generate_at FROM content.seo_studio_jobs')).rows;
+   const keys=new Set(existing.map(r=>r.topic_key)),titles=new Set(existing.map(r=>String(r.topic_title).normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase()));
+   const topics=(requested??editorialTopics).filter(t=>!keys.has(t.key)&&!titles.has(t.title.normalize('NFKC').toLowerCase()));
+   if(!topics.length)throw new ConflictException('Semua keyword sudah pernah dijadwalkan.');
+   if(existing.filter(j=>!['published','cancelled'].includes(j.status)).length+topics.length>100)throw new ConflictException('Antrean aktif maksimal 100 keyword; selesaikan atau batalkan jadwal lama.');
+   const latest=existing.filter(j=>['planned','generating'].includes(j.status)).reduce((max,j)=>Math.max(max,Date.parse(j.generate_at)),Date.now());
+   const slots=generationSlots(settings.articlesPerWeek,latest);
    for(let i=0;i<topics.length;i++){
     const t=topics[i],at=new Date(Date.parse(slots[i%slots.length])+Math.floor(i/slots.length)*7*86400000).toISOString();
-    await c.query('INSERT INTO content.seo_studio_jobs(topic_key,topic_title,generate_at,created_by) VALUES($1,$2,$3,$4)',[t.key,t.title,at,who]);
+    await c.query('INSERT INTO content.seo_studio_jobs(topic_key,topic_title,generate_at,created_by,target_words,internal_links,auto_cover) VALUES($1,$2,$3,$4,$5,$6,$7)',[t.key,t.title,at,who,requested?settings.targetWords:null,settings.internalLinks,settings.autoCover]);
    }
   });
   return this.overview();
@@ -66,7 +75,8 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    const a=(await c.query('SELECT * FROM content.articles WHERE id=$1 FOR UPDATE',[job.article_id])).rows[0];
    if(!a||a.status!=='draft')throw new ConflictException('Artikel bukan draft.');
    assertVersion(a.version,input.expectedVersion);
-   validateEditorialCopy(this.inputFromRow(a));
+   validateEditorialCopy(this.inputFromRow(a),job.target_words??undefined);
+   if(job.auto_cover&&!a.cover_asset_id)throw new BadRequestException('Cover harus diperiksa sebelum persetujuan.');
    const count=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_jobs WHERE status IN ('approved','published') AND date_trunc('week',publish_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',$1::timestamptz AT TIME ZONE 'Asia/Jakarta')",[input.publishAt])).rows[0].n;
    if(count>=settings.articlesPerWeek)throw new ConflictException('Batas publikasi mingguan tercapai.');
    await c.query("UPDATE content.seo_studio_jobs SET status='approved',approved_by=$2,approved_version=$3,publish_at=$4,error_code=NULL,updated_at=now() WHERE id=$1",[id,who,a.version,input.publishAt]);
@@ -91,6 +101,16 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
   });
   return this.overview();
  }
+ async reviewIndexing(actor:Principal,id:string,raw:unknown){
+  const who=requireActor(actor),x=V.record(raw,['expectedVersion']);requireUuid(id,'artikel');
+  await this.db.transaction(async c=>{
+   const a=(await c.query("SELECT id,version,seo_noindex,status,editorial_education FROM content.articles WHERE id=$1 FOR SHARE",[id])).rows[0];
+   if(!a||!a.editorial_education||a.status!=='published'||a.seo_noindex)throw new BadRequestException('Artikel belum layak ditandai sebagai diperiksa untuk indexing.');
+   assertVersion(a.version,V.version(x.expectedVersion));
+   await c.query('INSERT INTO content.seo_indexing_review(article_id,reviewed_version,reviewed_by) VALUES($1,$2,$3) ON CONFLICT(article_id) DO UPDATE SET reviewed_version=excluded.reviewed_version,reviewed_by=excluded.reviewed_by,reviewed_at=now()',[id,a.version,who]);
+  });
+  return this.overview();
+ }
  private inputFromRow(a:any){
   return parseArticle({expectedVersion:a.version,title:a.title,slug:a.slug,excerpt:a.excerpt,coverUrl:a.cover_asset_id?'/api/media/'+a.cover_asset_id:'',coverAlt:a.cover_alt,blocks:a.blocks,seo:{title:a.seo_title,description:a.seo_description,noindex:a.seo_noindex}},true);
  }
@@ -112,7 +132,7 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    if(!a||a.status!=='draft'||a.version!==job.approved_version||!await this.isActiveAdmin(c,job.approved_by)){
     await c.query("UPDATE content.seo_studio_jobs SET status='review',approved_by=NULL,approved_version=NULL,publish_at=NULL,error_code='REVIEW_REQUIRED',updated_at=now() WHERE id=$1",[job.id]);return;
    }
-   try{validateEditorialCopy(this.inputFromRow(a));}catch{
+   try{validateEditorialCopy(this.inputFromRow(a),job.target_words??undefined);if(job.auto_cover&&!a.cover_asset_id)throw Error('MISSING_COVER');}catch{
     await c.query("UPDATE content.seo_studio_jobs SET status='review',approved_by=NULL,approved_version=NULL,publish_at=NULL,error_code='QUALITY_REVIEW_REQUIRED',updated_at=now() WHERE id=$1",[job.id]);return;
    }
    const after=(await c.query("UPDATE content.articles SET status='published',published_at=coalesce(published_at,now()),version=version+1,updated_by=$2,updated_at=now() WHERE id=$1 RETURNING *",[a.id,job.approved_by])).rows[0];
@@ -131,14 +151,17 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    if(!await this.isActiveAdmin(c,row.created_by)){
     await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='ADMIN_REVOKED',updated_at=now() WHERE id=$1",[row.id]);return null;
    }
+   const imageProvider=row.auto_cover?await this.imageProvider.runtime(c):null;
+   if(row.auto_cover&&!imageProvider){await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='IMAGE_PROVIDER_REQUIRED',updated_at=now() WHERE id=$1",[row.id]);return null;}
    await c.query('INSERT INTO content.seo_studio_attempts(job_id) VALUES($1)',[row.id]);
    const token=randomUUID();
-   await c.query("UPDATE content.seo_studio_jobs SET status='generating',claimed_at=now(),claim_token=$2,updated_at=now() WHERE id=$1",[row.id,token]);return {job:{...row,claim_token:token},provider};
+   await c.query("UPDATE content.seo_studio_jobs SET status='generating',claimed_at=now(),claim_token=$2,updated_at=now() WHERE id=$1",[row.id,token]);return {job:{...row,claim_token:token},provider,imageProvider};
   });
   if(!claimed)return;
-  const {job,provider}=claimed;
+  const {job,provider,imageProvider}=claimed;
   try{
    const input=await generateEditorialDraft(job,provider);
+   const cover=imageProvider?await generateSeoCover(job.topic_title,imageProvider,job.id):null;
    await this.db.transaction(async c=>{
     const s=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];
     const live=(await c.query('SELECT * FROM content.seo_studio_jobs WHERE id=$1 FOR UPDATE',[job.id])).rows[0];
@@ -154,8 +177,14 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
     if(!currentProvider||currentProvider.version!==provider.version){
      await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='PROVIDER_CHANGED',updated_at=now() WHERE id=$1",[job.id]);return;
     }
-    const fingerprint=createHash('sha256').update(JSON.stringify(input)).digest('hex');
-    const article=(await c.query("INSERT INTO content.articles(request_key,request_hash,title,slug,excerpt,cover_alt,blocks,created_by,updated_by,seo_title,seo_description,seo_noindex) VALUES($1,$2,$3,$4,$5,'',$6::jsonb,$7,$7,$8,$9,true) RETURNING *",[job.id,fingerprint,input.title,input.slug,input.excerpt,JSON.stringify(input.blocks),live.created_by,input.seo?.title??'',input.seo?.description??''])).rows[0];
+    if(imageProvider){
+     const currentImage=await this.imageProvider.runtime(c);
+     if(!currentImage||currentImage.version!==imageProvider.version){await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='IMAGE_PROVIDER_CHANGED',updated_at=now() WHERE id=$1",[job.id]);return;}
+    }
+    const coverId=cover?await persistSeoCover(c,live.created_by,cover):null;
+    const coverAlt=cover?'Ilustrasi editorial: '+job.topic_title:'';
+    const fingerprint=createHash('sha256').update(JSON.stringify({...input,coverUrl:coverId?'/api/media/'+coverId:'',coverAlt})).digest('hex');
+    const article=(await c.query("INSERT INTO content.articles(request_key,request_hash,title,slug,excerpt,cover_asset_id,cover_alt,blocks,created_by,updated_by,seo_title,seo_description,seo_noindex,related_limit,editorial_education) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$9,$10,$11,true,$12,true) RETURNING *",[job.id,fingerprint,input.title,input.slug,input.excerpt,coverId,coverAlt,JSON.stringify(input.blocks),live.created_by,input.seo?.title??'',input.seo?.description??'',live.internal_links??3])).rows[0];
     await c.query("INSERT INTO content.cms_audit(entity_type,entity_id,actor_id,action,after_data) VALUES('article',$1,$2,'seo_generate_draft',$3::jsonb)",[article.id,live.created_by,JSON.stringify(article)]);
     await c.query("UPDATE content.seo_studio_jobs SET status='review',article_id=$2,content_hash=$3,error_code=NULL,updated_at=now() WHERE id=$1",[job.id,article.id,contentHash]);
    });
