@@ -1,18 +1,26 @@
 import Link from 'next/link';
 import type {Metadata} from 'next';
+import {cache} from 'react';
+import {listMetadata,newsPageNumber} from '@/lib/news-seo';
 import {getArticles} from '@/lib/content-api';
 import type {ArticleList} from '@/lib/content-types';
 import {ArticlePlaceholder,articleDate} from '@/components/article-body';
 import {NewsPageStart} from '@/components/news-page-start';
 
 export const dynamic='force-dynamic';
-export const metadata:Metadata={title:'Berita',description:'Artikel, panduan, dan kabar terbaru dari Vapmart.',alternates:{canonical:'https://vapmart.id/berita'}};
+const readPage=cache(async(page:number):Promise<ArticleList|null>=>{
+  try{return await getArticles({page,pageSize:12});}catch{return null;}
+});
+export async function generateMetadata({searchParams}:{searchParams:Promise<{page?:string}>}):Promise<Metadata>{
+  const page=newsPageNumber((await searchParams).page);
+  const data=await readPage(page);
+  return listMetadata(page,!!data?.items.length);
+}
 
 export default async function NewsPage({searchParams}:{searchParams:Promise<{page?:string}>}){
   const params=await searchParams;
-  const page=typeof params.page==='string'&&/^[1-9]\d{0,5}$/.test(params.page)&&Number(params.page)<=100000?Number(params.page):1;
-  let data:ArticleList|null=null;
-  try{data=await getArticles({page,pageSize:12});}catch{/* Keep a source failure distinct from an empty publication list. */}
+  const page=newsPageNumber(params.page);
+  const data=await readPage(page);
   return <main className="main-container vm-news-page">
     <NewsPageStart routeKey={'berita:'+page}/>
     <nav className="vm-news-breadcrumb" aria-label="Breadcrumb"><Link href="/">Beranda</Link><span aria-hidden="true">/</span><span aria-current="page">Berita</span></nav>
