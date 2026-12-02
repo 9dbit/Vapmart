@@ -16,7 +16,7 @@ type Cover=Awaited<ReturnType<typeof validateHeroImage>>;
 export function parseImageProviderUpdate(raw:unknown){
  const x=V.record(raw,['model','keyAction','apiKey','expectedVersion']);
  // Explicit image models, not arbitrary hosts or text models. Verify actual access with the provider.
- if(typeof x.model!=='string'||(x.model!==''&&!/^(?:gpt-image-(?:1-mini|1\.5|2(?:\.[0-9]+)?(?:-(?:sunburst|flare))?)(?:-\d{4}-\d{2}-\d{2})?|chatgpt-image-latest)$/.test(x.model)))throw new BadRequestException('Masukkan ID model GPT Image yang didukung.');
+ if(typeof x.model!=='string'||(x.model!==''&&!/^(?:gpt-image-(?:1|1-mini|1\.5|2(?:\.[0-9]+)?(?:-(?:sunburst|flare))?)(?:-\d{4}-\d{2}-\d{2})?|chatgpt-image-latest)$/.test(x.model)))throw new BadRequestException('Masukkan ID model GPT Image yang didukung.');
  if(!['keep','replace','clear'].includes(x.keyAction))throw new BadRequestException('Aksi API key tidak valid.');
  if(x.keyAction==='replace'){
   if(typeof x.apiKey!=='string'||!/^[A-Za-z0-9_-]{20,512}$/.test(x.apiKey))throw new BadRequestException('Format API key tidak valid.');
