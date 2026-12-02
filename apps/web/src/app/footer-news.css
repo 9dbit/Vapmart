@@ -8,4 +8,5 @@ html body .vm-content-footer .vm-footer-links>a:hover{color:var(--vm-brand-purpl
 html body .vm-content-footer .vm-footer-links>.vm-footer-news-link{font-weight:700;color:var(--vm-brand-purple,#8310e8)}
 html[data-vapmart-color-mode="dark"] body .vm-content-footer .vm-footer-social>a{background:#352243}
 html[data-vapmart-color-mode="dark"] body .vm-content-footer .vm-footer-social>a:hover{background:#472b5b}
+html[data-vapmart-color-mode="dark"] body .vm-content-footer .vm-footer-links>.vm-footer-news-link{color:var(--vm-brand-purple,#8310e8)}
 @media(prefers-reduced-motion:reduce){html body .vm-content-footer .vm-footer-social>a{transition:none}}

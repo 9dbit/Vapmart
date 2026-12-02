@@ -68,6 +68,8 @@ try{
   await page.getByRole('button',{name:'Naikkan Produk per kategori',exact:true}).click();
   await page.getByRole('button',{name:'Naikkan Produk per kategori',exact:true}).click();
   await page.getByLabel('Instagram',{exact:true}).fill('https://www.instagram.com/vapmart_fixture_only/');
+  assert.equal(await page.locator('.vwe-preview-frame .vm-footer-news-link').isVisible(),true,'footer is visible inside the inert editor preview');
+  assert.equal(await page.locator('.vwe-preview-frame .vm-footer-social a svg').count(),1,'preview reflects configured social icons');
   await page.getByRole('button',{name:'Mobile',exact:true}).click();
   await page.getByRole('button',{name:'Simpan & terapkan',exact:true}).click();
   await waitStatus('Tampilan website tersimpan dan sudah diterapkan.');
@@ -103,7 +105,12 @@ try{
   await page.getByRole('button',{name:'Terbitkan artikel',exact:true}).click();await waitStatus('Artikel diterbitkan');assert.equal((await call('/api/content/articles/'+slug,undefined,'GET','')).status,200);
   await shot('article-editor-published');
   await page.goto(BASE+'/berita');await page.getByRole('heading',{name:'Panduan pesanan '+key,exact:true}).waitFor();await shot('news-desktop');
-  await page.getByRole('heading',{name:'Panduan pesanan '+key,exact:true}).getByRole('link').click();await page.getByRole('heading',{name:'Panduan pesanan '+key,exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.cmsInjected),undefined);assert.equal(await page.locator('main .vm-article-body script').count(),0);assert.equal(await page.locator('main .vm-article-body ul li').count(),3);
+  await page.getByRole('heading',{name:'Panduan pesanan '+key,exact:true}).getByRole('link').click();
+  await page.waitForURL(BASE+'/berita/'+slug);
+  // The listing and detail share the title. Wait for the detail body, not the
+  // previous listing heading, while Next is streaming its loading boundary.
+  await page.locator('main.vm-news-detail .vm-article-body ul li').first().waitFor();
+  assert.equal(await page.evaluate(()=>window.cmsInjected),undefined);assert.equal(await page.locator('main .vm-article-body script').count(),0);assert.equal(await page.locator('main .vm-article-body ul li').count(),3);
   assert.equal((await page.locator('link[rel=canonical]').getAttribute('href')),'https://vapmart.id/berita/'+slug);
   for(const theme of ['light','dark']){await page.setViewportSize({width:390,height:844});await page.evaluate(theme=>document.documentElement.dataset.vapmartColorMode=theme,theme);await checkGeometry('article mobile '+theme);await shot('article-mobile-'+theme);}
   // Draft/unpublish/archive must remove both listing and detail, with refresh.
