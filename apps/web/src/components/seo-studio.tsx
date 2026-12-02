@@ -34,7 +34,7 @@ function KeyFields({prefix,action,setAction,secret,setSecret}:{prefix:string;act
 export function SeoStudio(){
  const {request}=useContentAdmin();
  const [data,setData]=useState<Studio|null>(null),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
- const [enabled,setEnabled]=useState(false),[frequency,setFrequency]=useState(3),[targetWords,setTargetWords]=useState(800),[internalLinks,setInternalLinks]=useState(3),[autoCover,setAutoCover]=useState(false),[keywords,setKeywords]=useState('');
+ const [enabled,setEnabled]=useState(false),[frequency,setFrequency]=useState(3),[targetWords,setTargetWords]=useState(800),[internalLinks,setInternalLinks]=useState(3),[autoCover,setAutoCover]=useState(false),[keywords,setKeywords]=useState(''),[startNow,setStartNow]=useState(false);
  const [provider,setProvider]=useState<ProviderId>('unconfigured'),[model,setModel]=useState(''),[keyAction,setKeyAction]=useState<KeyAction>('keep'),[apiKey,setApiKey]=useState('');
  const [imageModel,setImageModel]=useState(''),[imageKeyAction,setImageKeyAction]=useState<KeyAction>('keep'),[imageKey,setImageKey]=useState('');
  const [selected,setSelected]=useState<Job|null>(null),[article,setArticle]=useState<Article|null>(null),[date,setDate]=useState(''),[confirmed,setConfirmed]=useState(false);
@@ -68,6 +68,7 @@ export function SeoStudio(){
  }
  const keywordList=keywords.split('\n').map(t=>t.trim()).filter(Boolean);
  const newUrls=data?.indexing.filter(item=>!item.reviewed&&!item.noindex)??[];
+ const pendingIndexing=data?.indexing.filter(item=>!item.reviewed).length??0;
  async function copyUrls(urls:string[]){
   setError('');
   try{await navigator.clipboard.writeText(urls.join('\n'));setMessage('URL disalin. Periksa melalui URL Inspection di Search Console.');}catch{setError('Clipboard tidak tersedia. Salin URL langsung dari daftar.');}
@@ -114,8 +115,9 @@ export function SeoStudio(){
   <section className="vc-panel" aria-label="Keyword dan kalender">
    <div className="va-article-panel-heading"><h2>Keyword queue &amp; calendar</h2></div>
    <p className="vc-muted">Masukkan satu keyword edukasi digital nonpromosi per baris. Maksimal 30 per batch. Jadwal baru mengikuti frekuensi tersimpan dan menghindari keyword duplikat. Keyword tidak dikirim ke provider sampai worker aktif.</p>
-   <form className="vc-grid" onSubmit={e=>{e.preventDefault();if(!keywordList.length||keywordList.length>30)return;void perform(async()=>{const next=await request<Studio>('seo-studio/plan',{keywords:keywordList});setKeywords('');return next;},'Kalender keyword berhasil disiapkan.');}}>
+   <form className="vc-grid" onSubmit={e=>{e.preventDefault();if(!keywordList.length||keywordList.length>30)return;void perform(async()=>{const next=await request<Studio>('seo-studio/plan',{keywords:keywordList,startNow});setKeywords('');setStartNow(false);return next;},'Kalender keyword berhasil disiapkan.');}}>
     <label className="vc-wide">Daftar keyword<textarea id="va-studio-keywords" aria-label="Daftar keyword" rows={5} value={keywords} maxLength={3650} onChange={e=>setKeywords(e.target.value)} placeholder={'privasi akun digital\ncadangan data pribadi\nkeamanan internet'}/><small className="vc-muted">{keywordList.length}/30 keyword</small></label>
+    <label className="va-studio-confirm vc-wide"><input type="checkbox" checked={startNow} onChange={e=>setStartNow(e.target.checked)}/> Mulai keyword pertama segera setelah worker, provider, dan kuota siap (tanpa melewati review).</label>
     <div className="vc-actions vc-wide"><button type="submit" className="vc-primary" disabled={busy||keywordList.length===0||keywordList.length>30}>Jadwalkan keyword</button><button type="button" disabled={busy} onClick={()=>perform(()=>request('seo-studio/plan',{}),'Kalender topik berhasil disiapkan.')}>Buat kalender contoh</button></div>
    </form>
    {data.jobs.length===0?<p>Belum ada jadwal. Buat kalender untuk memulai.</p>:<div className="va-studio-jobs">{data.jobs.map(job=><article key={job.id} className="va-studio-job">
@@ -141,7 +143,7 @@ export function SeoStudio(){
    </form>
   </section>}
   <section className="vc-panel" aria-label="Indexing notification">
-   <div className="va-article-panel-heading"><h2>Google Search Console</h2><span className="va-article-state" aria-live="polite">{newUrls.length} URL perlu diperiksa</span></div>
+   <div className="va-article-panel-heading"><h2>Google Search Console</h2><span className="va-article-state" aria-live="polite">{pendingIndexing} URL perlu diperiksa</span></div>
    <div className="va-studio-status"><span>Robots berita: {indexingOpen===true?'Terbuka':indexingOpen===false?'OFF':'Belum terverifikasi'}</span><a className="vc-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Buka Search Console ↗</a><a className="vc-button" href="/sitemap.xml" target="_blank" rel="noopener noreferrer">Sitemap ↗</a></div>
    <p className="vc-muted">Daftar hingga 100 artikel edukasi terbit terbaru. Periksa URL melalui URL Inspection dan ajukan indexing dari akun Google yang berwenang. Sitemap dapat dikirim untuk banyak URL. Status diperiksa bukan bukti Google sudah mengindeks.</p>
    {indexingOpen!==true&&<p className="vc-muted">Indexing global belum terbuka atau belum terverifikasi. Jangan ajukan URL sampai robots dan sitemap siap.</p>}
