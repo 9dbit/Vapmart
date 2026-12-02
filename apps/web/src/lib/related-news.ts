@@ -2,7 +2,7 @@ import type {Article} from './content-types';
 
 const stopWords=new Set(['dan','atau','yang','untuk','dari','dengan','pada','dalam','agar','bisa','akan','anda','kami','kamu','ini','itu','oleh','cara','lebih','juga','ada','sudah','tidak','sebuah','para','saat','tentang','vapmart']);
 function tokens(text:string):Set<string>{
-  return new Set(text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').split(/[^\p{L}\p{N}]+/u).filter(word=>word.length>=3&&!stopWords.has(word)));
+  return new Set(text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(word=>word.length>=3&&!stopWords.has(word)));
 }
 const overlap=(left:Set<string>,right:Set<string>)=>[...left].filter(token=>right.has(token)).length;
 export function selectRelatedArticles(current:Pick<Article,'id'|'slug'|'title'|'excerpt'>,candidates:Article[]):{heading:'Bacaan terkait'|'Berita lainnya';items:Article[]}{
