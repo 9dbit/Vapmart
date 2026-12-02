@@ -75,6 +75,7 @@ jobs:
           SEO_PID=$!
           trap 'kill "$SEO_PID" "$API_PID" "$WEB_PID" 2>/dev/null || true' EXIT
           node scripts/news-seo-disabled.mjs
+          timeout --signal=TERM --kill-after=10s 120s node scripts/related-news-browser.mjs 2>&1 | tee artifacts/content-cms/related-browser.log
           git rev-parse HEAD > artifacts/content-cms/verified-source.txt
       - uses: actions/upload-artifact@v4
         if: always()
