@@ -224,6 +224,9 @@ def verify(page,base,touch=False):
     page.locator('#vm-popover-search').fill('BG-203')
     page.locator('#vm-popover-search').press('Enter')
     page.wait_for_url('**/catalog?q=BG-203')
+    # Next may briefly retain the outgoing tree while the new search route streams.
+    # Require exactly one search field after navigation; persistent duplication still fails.
+    expect(page.locator('#shop-search')).to_have_count(1, timeout=10000)
     expect(page.locator('#shop-search')).to_be_visible()
     expect(page.locator('#shop-search')).to_have_value('BG-203')
     expect(page.locator('.product-card')).to_have_count(1)
