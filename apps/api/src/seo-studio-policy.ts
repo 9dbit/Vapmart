@@ -22,8 +22,9 @@ export const wordTargets=[500,800,1000,1500] as const;
 const prohibitedTopic=/(nicotine|nikotin|vape|vaping|rokok|tobacco|e-cig|e-liquid|e-juice|saltnic|iqos|\b(?:diskon|promo|beli|jual|harga|checkout|voucher|casino|judi|obat|senjata)\b)/i;
 // Accept operator-supplied topics within a neutral digital-literacy editorial scope.
 export function parseKeywordPlan(raw:unknown){
- const x=V.record(raw,['keywords']);
- if(x.keywords===undefined)return null;
+ const x=V.record(raw,['keywords','startNow']);
+ if(x.startNow!==undefined&&typeof x.startNow!=='boolean')throw new BadRequestException('Pilihan mulai sekarang tidak valid.');
+ if(x.keywords===undefined){if(x.startNow)throw new BadRequestException('Mulai sekarang memerlukan keyword manual.');return null;}
  if(!Array.isArray(x.keywords)||x.keywords.length<1||x.keywords.length>30)throw new BadRequestException('Masukkan 1–30 keyword per batch.');
  const seen=new Set<string>();
  return x.keywords.map((value:unknown)=>{
