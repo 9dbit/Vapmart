@@ -21,7 +21,8 @@ export const defaultWebsiteConfig:WebsiteConfig={
 };
 export type ArticleBlock={id:string;type:'paragraph'|'heading'|'list'|'quote';text:string};
 export type ArticleStatus='draft'|'published'|'archived';
-export interface ArticleInput {title:string;slug:string;excerpt:string;coverUrl:string;coverAlt:string;blocks:ArticleBlock[];}
+export interface ArticleSeo {title:string;description:string;noindex:boolean;}
+export interface ArticleInput {title:string;slug:string;excerpt:string;coverUrl:string;coverAlt:string;blocks:ArticleBlock[];seo?:ArticleSeo;}
 
 function line(value:unknown,label:string,min:number,max:number){
  const text=V.text(value,label,min,max);
@@ -67,8 +68,13 @@ export function parseWebsiteConfig(raw:unknown):WebsiteConfig {
 export function parseWebsiteSave(raw:unknown){
  const x=V.record(raw,['config','expectedVersion']);return {config:parseWebsiteConfig(x.config),expectedVersion:V.version(x.expectedVersion)};
 }
+export function parseArticleSeo(raw:unknown):ArticleSeo{
+ const x=V.record(raw,['title','description','noindex']);
+ if(typeof x.noindex!=='boolean')throw new BadRequestException('Pengaturan indexing artikel tidak valid.');
+ return {title:line(x.title,'Meta title',0,70),description:line(x.description,'Meta description',0,170),noindex:x.noindex};
+}
 export function parseArticle(raw:unknown,editing=false):ArticleInput&{expectedVersion?:number;idempotencyKey?:string} {
- const x=V.record(raw,['title','slug','excerpt','coverUrl','coverAlt','blocks',editing?'expectedVersion':'idempotencyKey']);
+ const x=V.record(raw,['title','slug','excerpt','coverUrl','coverAlt','blocks','seo',editing?'expectedVersion':'idempotencyKey']);
  const coverUrl=line(x.coverUrl,'Gambar sampul',0,100);
  if(coverUrl){
   const match=/^\/api\/media\/([0-9a-f-]{36})$/i.exec(coverUrl);
@@ -86,7 +92,7 @@ export function parseArticle(raw:unknown,editing=false):ArticleInput&{expectedVe
  if(new Set(blocks.map(b=>b.id)).size!==blocks.length)throw new BadRequestException('ID blok artikel tidak boleh berulang.');
  if(blocks.reduce((n,b)=>n+b.text.length,0)>100000)throw new BadRequestException('Isi artikel maksimal 100.000 karakter.');
  return {title:line(x.title,'Judul artikel',3,160),slug:V.slug(x.slug),excerpt:V.text(x.excerpt,'Ringkasan artikel',0,320),
-  coverUrl:coverUrl.toLowerCase(),coverAlt,blocks,...(editing?{expectedVersion:V.version(x.expectedVersion)}:{idempotencyKey:requireUuid(x.idempotencyKey,'kunci penyimpanan').toLowerCase()})};
+  coverUrl:coverUrl.toLowerCase(),coverAlt,blocks,...(x.seo===undefined?{}:{seo:parseArticleSeo(x.seo)}),...(editing?{expectedVersion:V.version(x.expectedVersion)}:{idempotencyKey:requireUuid(x.idempotencyKey,'kunci penyimpanan').toLowerCase()})};
 }
 export function requirePublishable(article:ArticleInput){
  if(article.excerpt.trim().length<10||article.blocks.filter(b=>b.type!=='heading').reduce((n,b)=>n+b.text.trim().length,0)<20)
