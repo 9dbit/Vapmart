@@ -3,6 +3,7 @@ import {notFound} from 'next/navigation';
 import type {Metadata} from 'next';
 import {cache} from 'react';
 import {getArticle} from '@/lib/content-api';
+import {articleMetadata,articleStructuredData,safeJsonLd,noIndex} from '@/lib/news-seo';
 import {ArticleBody,articleDate} from '@/components/article-body';
 import {NewsPageStart} from '@/components/news-page-start';
 
@@ -12,16 +13,17 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
   const {slug}=await params;
   try{
     const article=await articleBySlug(slug);
-    if(!article)return {title:'Artikel tidak ditemukan'};
-    return {title:article.title,description:article.excerpt,alternates:{canonical:'https://vapmart.id/berita/'+article.slug},openGraph:{type:'article',title:article.title,description:article.excerpt,publishedTime:article.publishedAt||undefined,modifiedTime:article.updatedAt,images:article.coverUrl?[{url:'https://vapmart.id'+article.coverUrl,alt:article.coverAlt}]:[]}};
-  }catch{return {title:'Berita Vapmart'};}
+    return articleMetadata(article);
+  }catch{return {title:'Berita Vapmart',robots:noIndex};}
 }
 
 export default async function ArticlePage({params}:{params:Promise<{slug:string}>}){
   const {slug}=await params;
   const article=await articleBySlug(slug);
   if(!article)notFound();
+  const structured=articleStructuredData(article);
   return <main className="main-container vm-news-page vm-news-detail">
+    {structured&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(structured)}}/>}
     <NewsPageStart routeKey={'article:'+article.slug}/>
     <nav className="vm-news-breadcrumb" aria-label="Breadcrumb"><Link href="/">Beranda</Link><span aria-hidden="true">/</span><Link href="/berita">Berita</Link><span aria-hidden="true">/</span><span aria-current="page">Artikel</span></nav>
     <article className="vm-article">
