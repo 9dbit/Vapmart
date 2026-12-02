@@ -28,7 +28,7 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
  onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
  async overview(){
   const settings=(await this.db.query(settingsQuery)).rows[0];
-  const jobs=(await this.db.query('SELECT '+jobColumns+' FROM content.seo_studio_jobs ORDER BY (status IN ('planned','generating','review','approved','failed')) DESC,generate_at,id LIMIT 100')).rows;
+  const jobs=(await this.db.query('SELECT '+jobColumns+" FROM content.seo_studio_jobs ORDER BY (status IN ('planned','generating','review','approved','failed')) DESC,generate_at,id LIMIT 100")).rows;
   const provider=await this.provider.summary();
   const imageProvider=await this.imageProvider.summary();
   const indexing=(await this.db.query(`SELECT a.id,a.title,a.slug,a.version,a.seo_noindex AS "noindex",a.published_at AS "publishedAt",
