@@ -21,7 +21,7 @@ bag = dict(lamp, id='00000000-0000-4000-8000-000000000002', name='Tas kecil', sl
 variant = dict(lamp,id='00000000-0000-4000-8000-000000000003',sku='TIC-L01-BL',product_type='variation',option_values={'Warna':'Biru'})
 family = dict(lamp,slug='lampu-warna',sku=None,product_type='variable',variants=[variant],
               attributes=[{'name':'Warna','values':['Biru']}])
-categories = [dict(id=str(i), slug=slug, name=name) for i, (slug,name) in enumerate(
+categories = [dict(id=str(i), slug=slug, name=name, is_active=True, parent_id=None, image_url=None) for i, (slug,name) in enumerate(
     [('accessories','Accessories'), ('decor','Dekorasi'), ('other','Lainnya')])]
 
 class Fixture(BaseHTTPRequestHandler):
@@ -372,6 +372,15 @@ def verify_home(page, base):
     page.goto(base+'/',wait_until='domcontentloaded')
     categories=page.locator('.vm-trendora-category')
     expect(categories.first).to_be_visible()
+    expect(categories).to_have_count(2)
+    expect(page.locator('[data-home-category="accessories"] .vm-product-card h3')).to_have_text('Tas kecil')
+    expect(page.locator('[data-home-category="decor"] .vm-product-card h3')).to_have_text('Lampu meja')
+    expect(page.locator('.vm-live-categories a[href="/catalog?category=decor"]')).to_be_visible()
+    expect(page.locator('.vm-reference-news-card')).to_have_count(0)
+    expect(page.locator('main .vm-restored-reference-card')).to_have_count(0)
+    expect(page.locator('footer .vm-footer-news-link')).to_have_attribute('href','/berita')
+    expect(page.locator('footer .vm-footer-news-link')).to_have_text('Berita')
+    assert page.locator('footer .vm-footer-news-link').evaluate('(e)=>e.previousElementSibling.textContent') == 'Metode pembayaran di checkout'
     hero=page.locator('.vm-trendora-hero .vm-carousel-shell')
     expect(hero).to_be_visible()
     expect(hero.locator('.vm-carousel-slide')).to_have_count(3)
@@ -393,9 +402,10 @@ def verify_home(page, base):
     expect(preview.locator('.vm-club-mini-status')).to_have_text('Gabung gratis')
     expect(preview.locator('.vm-club-mini-balance')).to_have_attribute('aria-label','Saldo Coin —')
     for label in ['Materi banner terdahulu','EXPLORE MORE','Temukan favorit baru',
-                  'Lihat semua','Tampilan Vapmart dipulihkan']:
+                  'Inspirasi & News','Dokumentasi artikel','Tampilan Vapmart dipulihkan']:
         assert label.lower() not in page.locator('main').inner_text().lower(),label
-    assert page.locator('.vm-trendora-categories h2:not(.sr-only)').count()==0
+    expect(page.locator('.vm-trendora-categories h2')).to_have_text('Belanja berdasarkan kategori')
+    expect(page.locator('.vm-home-products> .vm-home-section-head h2')).to_have_text('Produk Pilihan')
     for width in [320,390,768,1280]:
         page.set_viewport_size({'width':width,'height':844})
         for theme in ['light','dark']:
@@ -478,7 +488,7 @@ def verify_home(page, base):
     expect(page.get_by_role('textbox',name='Nomor WhatsApp')).to_be_visible()
     expect(page.get_by_role('textbox',name='Alamat lengkap')).to_be_visible()
     assert page.get_by_role('button',name='Aktivasi Member · Rp100.000').count()==0
-    print('Homepage minimal controls, accessible carousel, header account access and free signup passed.')
+    print('Homepage product categories, footer Berita, accessible carousel, header account access and free signup passed.')
 
 def verify_care(page, base):
     embed = 'https://chatvice.app/api/widget/chatvice.js?merchant=m_d74410c444e2726c'

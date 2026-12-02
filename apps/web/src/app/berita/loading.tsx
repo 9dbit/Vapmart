@@ -1,0 +1,1 @@
+export default function NewsLoading(){return <main className="main-container vm-news-page"><section className="vm-news-empty" role="status" aria-live="polite"><span className="vm-news-eyebrow">BERITA VAPMART</span><p>Menyiapkan bacaan untukmu…</p></section></main>;}

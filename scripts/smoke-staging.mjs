@@ -14,7 +14,7 @@ for(let i=1;i<=70;i++){
    request(WEB+'/api/brand-portal/25f397b8-564f-46f4-971e-bc1d333ac1d0/fulfillment/25f397b8-564f-46f4-971e-bc1d333ac1d0/state',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}),
    request(WEB+'/api/admin/courier/config')
   ]);
-  if(api.status===200&&api.data?.database==='ready'&&web.status===200&&web.text.includes('vm-storefront-restored')&&web.text.includes('vm-carousel-shell')&&web.text.includes('/legacy/banners/desktop-01.png')&&web.text.includes('vm-trendora-category-grid')&&shipping.status===200&&brandState.status===401&&courierReady.status===401){ready=true;break;}
+  if(api.status===200&&api.data?.database==='ready'&&web.status===200&&web.text.includes('vm-storefront-restored')&&web.text.includes('products-by-category')&&web.text.includes('vm-home-products')&&web.text.includes('href="/berita"')&&shipping.status===200&&brandState.status===401&&courierReady.status===401){ready=true;break;}
   console.log('Waiting for CP36 web/API and Courier Ops routes',i,api.status,web.status,shipping.status);
  }catch(e){console.log('CP33 retry',i,String(e).slice(0,180));}
  await sleep(7000);
@@ -25,12 +25,12 @@ let liveReady=false;
 for(let i=0;i<12;i++){
  try{
   const [home,catalog]=await Promise.all([request('https://vapmart.id/'),request('https://vapmart.id/catalog')]);
-  if(home.status===200&&home.text.includes('vm-storefront-restored')&&home.text.includes('vm-carousel-shell')&&
+  if(home.status===200&&home.text.includes('vm-storefront-restored')&&home.text.includes('products-by-category')&&home.text.includes('href="/berita"')&&
      catalog.status===200&&catalog.text.includes('archive-gallery')){liveReady=true;break;}
  }catch(e){console.log('Waiting for custom-domain storefront',i,String(e).slice(0,130));}
  await sleep(6000);
 }
-assert.ok(liveReady,'vapmart.id must serve the restored layout and read-only reference catalog');
+assert.ok(liveReady,'vapmart.id must serve the product-led homepage, footer Berita and read-only reference catalog');
 
 const [apiHealth,products,webProducts,brands,shipping,webShipping,adminAnon,brandAnon,brandWebAnon,assignAnon,shippingAnon,ordersAnon,paymentConfig,memberAnon,legacyAPI,brandLogin,adminLogin,legacyCategory]=await Promise.all([
  request(API+'/health'),request(API+'/v1/products'),request(WEB+'/api/products'),request(API+'/v1/brands'),

@@ -1,0 +1,11 @@
+html body .vm-content-footer .vm-footer-social{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+html body .vm-content-footer .vm-footer-social>a{display:inline-grid;place-items:center;box-sizing:border-box;width:38px;height:38px;flex:none;padding:9px;border-radius:50%;background:#eee0fc;color:var(--vm-brand-purple,#8310e8);transition:background .16s ease,transform .16s ease;text-decoration:none}
+html body .vm-content-footer .vm-footer-social>a svg{display:block;width:20px;height:20px;flex:none}
+html body .vm-content-footer .vm-footer-social>a:hover{background:#e3c8fa;transform:translateY(-2px)}
+html body .vm-content-footer .vm-footer-social>a:focus-visible,
+html body .vm-content-footer .vm-footer-links>a:focus-visible{outline:2px solid var(--vm-brand-purple,#8310e8);outline-offset:4px}
+html body .vm-content-footer .vm-footer-links>a:hover{color:var(--vm-brand-purple,#8310e8)}
+html body .vm-content-footer .vm-footer-links>.vm-footer-news-link{font-weight:700;color:var(--vm-brand-purple,#8310e8)}
+html[data-vapmart-color-mode="dark"] body .vm-content-footer .vm-footer-social>a{background:#352243}
+html[data-vapmart-color-mode="dark"] body .vm-content-footer .vm-footer-social>a:hover{background:#472b5b}
+@media(prefers-reduced-motion:reduce){html body .vm-content-footer .vm-footer-social>a{transition:none}}
