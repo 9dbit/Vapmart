@@ -53,3 +53,5 @@ test('manual keyword queue is bounded and deterministic with neutral editorial s
  assert.doesNotThrow(()=>parseGeneratedDraft(article,job));
  assert.throws(()=>parseGeneratedDraft(sample(),job),'new jobs require structured subheadings');
 });
+
+test('start-now is explicit and requires a manual keyword batch',()=>{assert.throws(()=>parseKeywordPlan({startNow:true}));assert.throws(()=>parseKeywordPlan({keywords:['privasi akun'],startNow:'true'}));assert.equal(parseKeywordPlan({keywords:['privasi akun'],startNow:true})?.length,1);});
