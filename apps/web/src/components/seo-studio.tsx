@@ -49,6 +49,13 @@ export function SeoStudio(){
   try{const r=await fetch('/robots.txt',{cache:'no-store'});if(!r.ok){setIndexingOpen(null);return;}const body=await r.text();setIndexingOpen(body.includes('Allow: /berita/')&&body.includes('Sitemap: https://vapmart.id/sitemap.xml'));}catch{setIndexingOpen(null);}
  }
  useEffect(()=>{let live=true;request<Studio>('seo-studio').then(x=>{if(live)apply(x)}).catch(e=>{if(live)setError((e as Error).message)});void checkIndexing();return()=>{live=false};},[]);
+ // Poll only job/indexing summaries; do not replace unsaved form settings or credential state.
+ useEffect(()=>{
+  if(busy||!data)return;
+  let live=true;
+  const timer=setInterval(()=>{if(document.visibilityState==='visible')request<Studio>('seo-studio').then(next=>{if(live&&Array.isArray(next.indexing))setData(current=>current?{...current,jobs:next.jobs,indexing:next.indexing}:current);}).catch(()=>{});},30000);
+  return()=>{live=false;clearInterval(timer);};
+ },[busy,!!data]);
  async function perform(action:()=>Promise<Studio>,success:string|((next:Studio)=>string)){
   setBusy(true);setError('');setMessage('');
   try{const next=await action();apply(next);setMessage(typeof success==='function'?success(next):success);setSelected(null);setArticle(null);setConfirmed(false);}
@@ -134,7 +141,7 @@ export function SeoStudio(){
    </form>
   </section>}
   <section className="vc-panel" aria-label="Indexing notification">
-   <div className="va-article-panel-heading"><h2>Google Search Console</h2><span className="va-article-state">{newUrls.length} URL perlu diperiksa</span></div>
+   <div className="va-article-panel-heading"><h2>Google Search Console</h2><span className="va-article-state" aria-live="polite">{newUrls.length} URL perlu diperiksa</span></div>
    <div className="va-studio-status"><span>Robots berita: {indexingOpen===true?'Terbuka':indexingOpen===false?'OFF':'Belum terverifikasi'}</span><a className="vc-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Buka Search Console ↗</a><a className="vc-button" href="/sitemap.xml" target="_blank" rel="noopener noreferrer">Sitemap ↗</a></div>
    <p className="vc-muted">Daftar hingga 100 artikel edukasi terbit terbaru. Periksa URL melalui URL Inspection dan ajukan indexing dari akun Google yang berwenang. Sitemap dapat dikirim untuk banyak URL. Status diperiksa bukan bukti Google sudah mengindeks.</p>
    {indexingOpen!==true&&<p className="vc-muted">Indexing global belum terbuka atau belum terverifikasi. Jangan ajukan URL sampai robots dan sitemap siap.</p>}
