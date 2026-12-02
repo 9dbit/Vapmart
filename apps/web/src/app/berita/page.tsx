@@ -3,6 +3,7 @@ import type {Metadata} from 'next';
 import {getArticles} from '@/lib/content-api';
 import type {ArticleList} from '@/lib/content-types';
 import {ArticlePlaceholder,articleDate} from '@/components/article-body';
+import {NewsPageStart} from '@/components/news-page-start';
 
 export const dynamic='force-dynamic';
 export const metadata:Metadata={title:'Berita',description:'Artikel, panduan, dan kabar terbaru dari Vapmart.',alternates:{canonical:'https://vapmart.id/berita'}};
@@ -13,6 +14,7 @@ export default async function NewsPage({searchParams}:{searchParams:Promise<{pag
   let data:ArticleList|null=null;
   try{data=await getArticles({page,pageSize:12});}catch{/* Keep a source failure distinct from an empty publication list. */}
   return <main className="main-container vm-news-page">
+    <NewsPageStart routeKey={'berita:'+page}/>
     <nav className="vm-news-breadcrumb" aria-label="Breadcrumb"><Link href="/">Beranda</Link><span aria-hidden="true">/</span><span aria-current="page">Berita</span></nav>
     <header className="vm-news-heading"><span className="vm-news-eyebrow">DARI VAPMART</span><h1>Berita</h1><p>Artikel, panduan, dan kabar terbaru untuk menemani pilihanmu.</p></header>
     {!data?<section className="vm-news-empty" role="alert"><ArticlePlaceholder/><h2>Berita belum dapat dimuat</h2><p>Koneksi sedang bermasalah. Silakan coba kembali.</p><a className="vm-news-button" href={'/berita'+(page>1?'?page='+page:'')}>Coba lagi</a></section>:

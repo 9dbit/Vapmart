@@ -52,6 +52,16 @@ page.on('pageerror',e=>runtimeErrors.push(e.message));page.on('dialog',d=>d.acce
 page.on('response',response=>{if(response.url().includes('/api/admin/content/')){const path=new URL(response.url()).pathname;requests.push({path,method:response.request().method(),status:response.status()});if([404,405].includes(response.status()))routeFailures.push({path,status:response.status()});}});
 const shot=async name=>page.screenshot({path:OUT+'/'+name+'.png',fullPage:true,animations:'disabled'});
 const checkGeometry=async label=>{const data=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth}));assert.ok(data.width<=data.viewport+2,label+JSON.stringify(data));geometry.push({label,...data});};
+const checkNewsArrival=async label=>{
+  await page.waitForFunction(()=>{
+    const title=document.querySelector('main.vm-news-page h1'),header=document.querySelector('header.vm-reference-header');
+    if(!title||!header)return false;
+    const box=title.getBoundingClientRect();
+    return box.top>=header.getBoundingClientRect().bottom-1&&box.bottom<=innerHeight;
+  },undefined,{timeout:10000});
+  const data=await page.evaluate(()=>({viewport:innerWidth,scrollY,headingTop:document.querySelector('main.vm-news-page h1').getBoundingClientRect().top,headerBottom:document.querySelector('header.vm-reference-header').getBoundingClientRect().bottom}));
+  geometry.push({label,...data});
+};
 const waitStatus=async text=>page.getByRole('status').filter({hasText:text}).first().waitFor();
 let articleId,slug;
 try{
@@ -89,7 +99,21 @@ try{
     for(const item of await page.locator('.vm-home-product-grid .product-art').all()){const box=await item.boundingBox();assert.ok(Math.abs(box.width-box.height)<2,'square product image');}
     if(width===390||width===1440)await shot('homepage-'+width+'-'+theme);
   }
+  // Follow the real footer from the bottom of the homepage. A direct goto
+  // misses Next's retained-scroll behavior on the short, empty news page.
+  for(const width of [1440,390])for(const theme of ['light','dark']){
+    await page.setViewportSize({width,height:900});await page.goto(BASE+'/');await page.getByRole('heading',{name:title,exact:true}).waitFor();
+    await page.evaluate(theme=>document.documentElement.dataset.vapmartColorMode=theme,theme);
+    const newsLink=page.locator('footer .vm-footer-news-link');
+    await newsLink.hover();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('footer .vm-footer-news-link')).color==='rgb(131, 16, 232)');
+    await page.mouse.move(1,1);await newsLink.focus();
+    assert.equal(await newsLink.evaluate(el=>getComputedStyle(el).color),'rgb(131, 16, 232)','footer news focus uses brand purple');
+    await newsLink.click();await page.waitForURL(BASE+'/berita');await page.getByRole('heading',{name:'Artikel segera hadir',exact:true}).waitFor();
+    await checkNewsArrival('footer to empty news '+width+' '+theme);await shot('news-empty-'+width+'-'+theme);
+  }
   // Category links resolve to the active catalog and use the same real filter.
+  await page.goto(BASE+'/');await page.getByRole('heading',{name:title,exact:true}).waitFor();
   await page.locator('[data-home-category="'+catA.slug+'"] .vm-home-category-head a').click();await page.waitForURL('**/catalog?category='+catA.slug);await page.locator('.vm-product-card').first().waitFor();assert.equal(await page.locator('.vm-product-card').count(),3);
   await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>document.documentElement.dataset.vapmartColorMode='light');
   await page.goto(BASE+'/admin/articles/new');await page.getByLabel('Judul artikel',{exact:true}).fill('Panduan pesanan '+key);slug=await page.getByLabel('Alamat artikel',{exact:false}).inputValue();
@@ -104,12 +128,14 @@ try{
   assert.equal((await call('/api/content/articles/'+slug,undefined,'GET','')).status,404);
   await page.getByRole('button',{name:'Terbitkan artikel',exact:true}).click();await waitStatus('Artikel diterbitkan');assert.equal((await call('/api/content/articles/'+slug,undefined,'GET','')).status,200);
   await shot('article-editor-published');
-  await page.goto(BASE+'/berita');await page.getByRole('heading',{name:'Panduan pesanan '+key,exact:true}).waitFor();await shot('news-desktop');
+  await page.goto(BASE+'/');await page.locator('footer .vm-footer-news-link').click();await page.waitForURL(BASE+'/berita');await page.getByRole('heading',{name:'Panduan pesanan '+key,exact:true}).waitFor();await checkNewsArrival('footer to published news');await shot('news-desktop');
+  await page.locator('footer').scrollIntoViewIfNeeded();
   await page.getByRole('heading',{name:'Panduan pesanan '+key,exact:true}).getByRole('link').click();
   await page.waitForURL(BASE+'/berita/'+slug);
   // The listing and detail share the title. Wait for the detail body, not the
   // previous listing heading, while Next is streaming its loading boundary.
   await page.locator('main.vm-news-detail .vm-article-body ul li').first().waitFor();
+  await checkNewsArrival('news listing to article');
   assert.equal(await page.evaluate(()=>window.cmsInjected),undefined);assert.equal(await page.locator('main .vm-article-body script').count(),0);assert.equal(await page.locator('main .vm-article-body ul li').count(),3);
   assert.equal((await page.locator('link[rel=canonical]').getAttribute('href')),'https://vapmart.id/berita/'+slug);
   for(const theme of ['light','dark']){await page.setViewportSize({width:390,height:844});await page.evaluate(theme=>document.documentElement.dataset.vapmartColorMode=theme,theme);await checkGeometry('article mobile '+theme);await shot('article-mobile-'+theme);}
@@ -119,7 +145,7 @@ try{
   await page.getByLabel('Judul artikel',{exact:true}).fill('Panduan pesanan terbaru '+key);await page.getByRole('button',{name:'Simpan perubahan',exact:true}).click();await waitStatus('Perubahan artikel tersimpan');assert.equal((await call('/api/content/articles/'+slug,undefined,'GET','')).data.title,'Panduan pesanan terbaru '+key);
   await page.reload();await page.getByLabel('Judul artikel',{exact:true}).waitFor();assert.equal(await page.getByLabel('Judul artikel',{exact:true}).inputValue(),'Panduan pesanan terbaru '+key);await checkGeometry('article admin mobile');await shot('article-editor-mobile');
   assert.deepEqual(routeFailures,[]);assert.deepEqual(runtimeErrors,[]);
-  await writeFile(OUT+'/report.json',JSON.stringify({pass:true,productionWrites:false,realNextProxy:true,realNestApi:true,realPostgres:true,websiteSaveReload:true,categoryProductLimit:true,sectionReordering:true,footerNews:true,configuredSocialLink:true,articleImageUpload:true,draftPrivate:true,publish:true,unpublish:true,archiveRestore:true,stableSlug:true,safeTextRendering:true,responsive:geometry,requests},null,2));
+  await writeFile(OUT+'/report.json',JSON.stringify({pass:true,productionWrites:false,realNextProxy:true,realNestApi:true,realPostgres:true,websiteSaveReload:true,categoryProductLimit:true,sectionReordering:true,footerNews:true,footerNewsPurpleInteraction:true,newsArrivalBelowHeader:true,configuredSocialLink:true,articleImageUpload:true,draftPrivate:true,publish:true,unpublish:true,archiveRestore:true,stableSlug:true,safeTextRendering:true,responsive:geometry,requests},null,2));
   console.log('WEBSITE_NEWS_BROWSER_PASS');
 }catch(error){await shot('failure').catch(()=>{});await writeFile(OUT+'/failure.txt',String(error)+'\n'+await page.locator('body').innerText().catch(()=>''));throw error;}
 finally{await context.close();await browser.close();}
