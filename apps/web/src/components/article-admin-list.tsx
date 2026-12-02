@@ -18,7 +18,7 @@ export function ArticleAdminList(){
     return()=>{live=false};
   },[page,search,status,revision]);
   return <div className="va-articles-admin">
-    <div className="vc-toolbar"><div><h2>Semua artikel</h2><p className="vc-muted">Draft tersimpan di admin. Hanya artikel berstatus Terbit yang muncul di Berita.</p></div><Link href="/admin/articles/new" className="vc-button vc-primary">+ Buat artikel</Link></div>
+    <div className="vc-toolbar"><div><h2>Semua artikel</h2><p className="vc-muted">Draft tersimpan di admin. Hanya artikel berstatus Terbit yang muncul di Berita.</p></div><div className="vc-actions"><Link href="/admin/articles/seo-studio" className="vc-button">SEO Studio</Link><Link href="/admin/articles/new" className="vc-button vc-primary">+ Buat artikel</Link></div></div>
     <form className="va-article-filters vc-panel" onSubmit={e=>{e.preventDefault();setSearch(q.trim());setPage(1)}}>
       <label>Cari artikel<input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Judul atau ringkasan" maxLength={100}/></label>
       <label>Status<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1)}}><option value="">Semua status</option><option value="draft">Draft</option><option value="published">Terbit</option><option value="archived">Arsip</option></select></label>
