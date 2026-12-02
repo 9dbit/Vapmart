@@ -11,7 +11,11 @@ type CareWindow = Window & {chatvice?: {open: () => void}};
 function visible(element: HTMLElement | null): boolean {
   if (!element) return false;
   const style = getComputedStyle(element);
-  return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0;
+  const rect = element.getBoundingClientRect();
+  return style.display !== 'none' && style.visibility !== 'hidden'
+    && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0
+    && rect.bottom > 0 && rect.top < window.innerHeight
+    && rect.right > 0 && rect.left < window.innerWidth;
 }
 
 export function VapmartCare() {
@@ -30,6 +34,8 @@ export function VapmartCare() {
     let suspended = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let script: HTMLScriptElement | null = null;
+    let visibilityTimer: ReturnType<typeof setInterval> | undefined;
+    let postLoadCheck: ReturnType<typeof setTimeout> | undefined;
 
     function checkVisibility() {
       const launcher = document.getElementById('chatvice-widget-button');
@@ -41,6 +47,8 @@ export function VapmartCare() {
     }
 
     function failed() {
+      // Keep the first-party support link available when the provider is blocked.
+      setFallback(true);
       script?.remove();
       script = null;
       checkVisibility();
@@ -54,7 +62,12 @@ export function VapmartCare() {
         script = existing;
         attempts = Math.max(attempts, 1);
         script.addEventListener('error', failed);
-        script.addEventListener('load', checkVisibility);
+        script.addEventListener('load', () => {
+        checkVisibility();
+        // The third-party script may create the launcher asynchronously.
+        clearTimeout(postLoadCheck);
+        postLoadCheck = setTimeout(checkVisibility, 1800);
+      });
         return;
       }
       attempts += 1;
@@ -63,7 +76,12 @@ export function VapmartCare() {
       script.src = scriptUrl;
       script.async = true;
       script.addEventListener('error', failed);
-      script.addEventListener('load', checkVisibility);
+      script.addEventListener('load', () => {
+        checkVisibility();
+        // The third-party script may create the launcher asynchronously.
+        clearTimeout(postLoadCheck);
+        postLoadCheck = setTimeout(checkVisibility, 1800);
+      });
       // Load after hydration so React cannot discard the provider's body elements.
       document.head.appendChild(script);
     }
@@ -96,10 +114,18 @@ export function VapmartCare() {
     window.addEventListener('pageshow', online);
     window.addEventListener('pagehide', suspend);
     window.addEventListener('resize', checkVisibility);
+    document.addEventListener('visibilitychange', checkVisibility);
+    window.addEventListener('focus', checkVisibility);
+    // Provider launchers can disappear on client-side navigation or after
+    // returning from another tab without a network error. A light watchdog
+    // ensures the support link is never silently lost.
+    visibilityTimer = setInterval(checkVisibility, 4000);
     loadScript();
     checkVisibility();
     return () => {
       clearTimeout(retry);
+      clearTimeout(postLoadCheck);
+      clearInterval(visibilityTimer);
       observer.disconnect();
       script?.removeEventListener('error', failed);
       script?.removeEventListener('load', checkVisibility);
@@ -109,6 +135,8 @@ export function VapmartCare() {
       window.removeEventListener('pageshow', online);
       window.removeEventListener('pagehide', suspend);
       window.removeEventListener('resize', checkVisibility);
+      document.removeEventListener('visibilitychange', checkVisibility);
+      window.removeEventListener('focus', checkVisibility);
     };
   }, [storefront]);
 
