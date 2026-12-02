@@ -42,9 +42,12 @@ import './storefront-loading.css';
 // Runs before React hydration, preventing a bright flash on dark-theme return visits.
 const initialThemeScript="(function(){var root=document.documentElement;var pref='light';try{var stored=localStorage.getItem('vapmart.color-mode.v1');if(stored==='dark'||stored==='light'||stored==='system')pref=stored}catch(e){}var system=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=pref==='system'?(system?'dark':'light'):pref;root.setAttribute('data-vapmart-color-mode',resolved);root.style.colorScheme=resolved;var meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=resolved==='dark'?'#131317':'#ffffff'})();";
 export const metadata:Metadata={
- title:{default:'VapMart | Marketplace',template:'%s | VapMart'},
- description:'Vapmart marketplace untuk brand dan produk pilihan.',
- robots:{index:false,follow:false},
+ metadataBase:new URL('https://vapmart.id'),
+ title:{default:'VapMart | Produk dan Aksesori Pilihan',template:'%s | VapMart'},
+ description:'Temukan produk dan aksesori pilihan, informasi pengiriman, dan artikel terbaru di Vapmart.',
+ applicationName:'Vapmart',
+ openGraph:{type:'website',siteName:'Vapmart',locale:'id_ID',title:'Vapmart',description:'Produk dan aksesori pilihan di Vapmart.',url:'https://vapmart.id'},
+ robots:{index:true,follow:true},
 };
 export default function RootLayout({children}:{children:React.ReactNode}){
   return <html lang="id" suppressHydrationWarning><head><meta name="theme-color" content="#ffffff"/>
