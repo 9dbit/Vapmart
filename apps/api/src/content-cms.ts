@@ -6,10 +6,11 @@ import {DatabaseService} from './database';
 import {assertVersion,requireActor} from './data-integrity';
 import {requireUuid} from './warehouses';
 import {slug as validateSlug} from './catalog-validation';
+import {validateEditorialCopy} from './seo-studio-policy';
 import {parseArticle,parseArticleQuery,parseArticleState,parseWebsiteSave,requirePublishable,type ArticleInput} from './content-validation';
 
 const articleColumns=`id,title,slug,excerpt,CASE WHEN cover_asset_id IS NULL THEN '' ELSE '/api/media/'||cover_asset_id::text END AS "coverUrl",
- cover_alt AS "coverAlt",jsonb_build_object('title',seo_title,'description',seo_description,'noindex',seo_noindex) AS seo,status,version,published_at AS "publishedAt",created_at AS "createdAt",updated_at AS "updatedAt"`;
+ cover_alt AS "coverAlt",jsonb_build_object('title',seo_title,'description',seo_description,'noindex',seo_noindex) AS seo,related_limit AS "relatedLimit",editorial_education AS "editorialEducation",status,version,published_at AS "publishedAt",created_at AS "createdAt",updated_at AS "updatedAt"`;
 const articleSelect='SELECT '+articleColumns+',blocks FROM content.articles';
 const articleSummary='SELECT '+articleColumns+",'[]'::jsonb AS blocks FROM content.articles";
 type QueryClient=Pick<DatabaseService,'query'>;
@@ -92,7 +93,7 @@ export class ContentCmsService {
   return this.translateUnique(()=>this.db.transaction(async client=>{
    const before=await this.current(client,id,expectedVersion!);
    if(before.publishedAt&&input.slug!==before.slug)throw new BadRequestException('Slug artikel yang pernah terbit tidak dapat diubah agar tautannya tetap berlaku.');
-   if(before.status==='published')requirePublishable(input);
+   if(before.status==='published'){requirePublishable(input);if(before.editorialEducation)validateEditorialCopy(input);}
    const coverId=await this.cover(client,input.coverUrl);
    await client.query(`UPDATE content.articles SET title=$2,slug=$3,excerpt=$4,cover_asset_id=$5,cover_alt=$6,blocks=$7::jsonb,
     seo_title=coalesce($9,seo_title),seo_description=coalesce($10,seo_description),seo_noindex=coalesce($11,seo_noindex),
@@ -105,7 +106,7 @@ export class ContentCmsService {
   const who=requireActor(actor),input=parseArticleState(raw);
   return this.db.transaction(async client=>{
    const before=await this.current(client,id,input.expectedVersion);
-   if(input.status==='published')requirePublishable(before as ArticleInput);
+   if(input.status==='published'){requirePublishable(before as ArticleInput);if(before.editorialEducation)validateEditorialCopy(before as ArticleInput);}
    if(before.status===input.status)return before;
    await client.query(`UPDATE content.articles SET status=$2,published_at=CASE WHEN $2='published' THEN coalesce(published_at,now()) ELSE published_at END,
     version=version+1,updated_by=$3,updated_at=now() WHERE id=$1`,[id,input.status,who]);

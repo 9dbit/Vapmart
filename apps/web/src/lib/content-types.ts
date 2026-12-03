@@ -35,7 +35,7 @@ export interface ArticleSeo {title:string;description:string;noindex:boolean;}
 export const emptyArticleSeo:ArticleSeo={title:'',description:'',noindex:false};
 export interface Article {
   id:string;title:string;slug:string;excerpt:string;coverUrl:string;coverAlt:string;
-  blocks:ArticleBlock[];status:ArticleStatus;version:number;seo?:ArticleSeo;
+  blocks:ArticleBlock[];status:ArticleStatus;version:number;seo?:ArticleSeo;relatedLimit?:number;editorialEducation?:boolean;
   publishedAt:string|null;createdAt:string;updatedAt:string;
 }
 export interface ArticleList {items:Article[];total:number;page:number;pageSize:number;hasMore:boolean;}

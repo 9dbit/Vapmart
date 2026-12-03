@@ -30,3 +30,11 @@ test('ranking ignores case and diacritics and does not count common connective w
   const items=[article('b','CAFE'),article('c','dan untuk Vapmart')];
   assert.deepEqual(selectRelatedArticles(input,items).items.map(a=>a.slug),['b']);
 });
+
+test('editorial link count, off switch and education-only relevance do not promote unrelated content',()=>{
+ const input=article('x','Privasi akun digital','Keamanan akun',{editorialEducation:true});
+ const a=article('a','Privasi akun','',{editorialEducation:true}),b=article('b','Privasi akun','',{editorialEducation:true}),other=article('c','Privasi akun'),unrelated=article('d','Desain taman','',{editorialEducation:true});
+ assert.deepEqual(selectRelatedArticles(input,[a,b,other,unrelated],{limit:1,editorialOnly:true}).items.map(x=>x.slug),['a']);
+ assert.deepEqual(selectRelatedArticles(input,[a,b],{limit:0,editorialOnly:true}).items,[]);
+ assert.deepEqual(selectRelatedArticles(input,[other,unrelated],{limit:5,editorialOnly:true}).items,[]);
+});
