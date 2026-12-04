@@ -101,6 +101,7 @@ try{
     }
    }
    result.rendered=true;
+   result.navigationMatches=result.screens.every(screen=>screen.activeMenu?.includes(expected));
   }catch(e){result.errors.push(String(e).slice(0,350));result.rendered=false;await page.screenshot({path:OUT+'/'+name+'-failure.png'}).catch(()=>{});}
   // This is an observational audit: record all pages even if some have defects.
   const dark=result.screens.filter(s=>s.mode==='dark');
@@ -115,6 +116,6 @@ try{
  report.guest={loginRedirect:new URL(login.url()).pathname,protected:false,theme:await login.locator('html').getAttribute('data-vapmart-color-mode')};
  await login.goto(BASE+'/admin/articles/seo-studio');await login.waitForURL(BASE+'/admin');await login.locator('.vma27-access-card').waitFor();report.guest.protected=true;
  await guest.close();
- report.summary={attempted:report.results.length,rendered:report.results.filter(r=>r.rendered).length,screenChecks:report.results.reduce((sum,r)=>sum+r.screens.length,0),overflowPages:report.results.filter(r=>r.screens.some(s=>s.overflow||!s.themeControlFits)).map(r=>r.name),tintedPages:report.results.filter(r=>r.screens.some(s=>s.mode==='dark'&&s.surfaces.length)).map(r=>r.name),contrastCandidatePages:report.results.filter(r=>r.screens.some(s=>s.contrast.length)).map(r=>r.name),errorPages:report.results.filter(r=>r.errors.length||r.httpErrors.length).map(r=>r.name),guest:report.guest};
+ report.summary={attempted:report.results.length,rendered:report.results.filter(r=>r.rendered).length,screenChecks:report.results.reduce((sum,r)=>sum+r.screens.length,0),overflowPages:report.results.filter(r=>r.screens.some(s=>s.overflow||!s.themeControlFits)).map(r=>r.name),tintedPages:report.results.filter(r=>r.screens.some(s=>s.mode==='dark'&&s.surfaces.length)).map(r=>r.name),contrastCandidatePages:report.results.filter(r=>r.screens.some(s=>s.contrast.length)).map(r=>r.name),navigationIssues:report.results.filter(r=>r.rendered&&!r.navigationMatches).map(r=>r.name),errorPages:report.results.filter(r=>r.errors.length||r.httpErrors.length).map(r=>r.name),guest:report.guest};
  console.log('ADMIN_AUDIT_SUMMARY '+JSON.stringify(report.summary));
 }finally{await writeFile(OUT+'/report.json',JSON.stringify(report,null,2));await browser?.close();await f.app.close();}
