@@ -173,3 +173,67 @@ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .va-seo-
   color:var(--vma-accent);
  }
 }
+
+/* V2.1: complete the legacy banner and order surfaces. Document paper and
+   embedded content previews are not admin cards. Preserve semantic status colors. */
+@media screen{
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vh-root{
+ --vh-bg:var(--vma-card);--vh-surface:var(--vma-raised);
+ --vh-text:var(--vma-ink);--vh-muted:var(--vma-subtle);--vh-purple:var(--vma-action);
+ color:var(--vh-text);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(
+ .vh-list,.vh-editor,.vh-stats>div,.vma26-archive-card){
+ background:var(--vma-card);border-color:var(--vma-line);color:var(--vma-ink);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(
+ .vh-row,.vh-thumb,.vh-preview,.vh-switch,.vh-upload,.vh-empty,.vh-note,.vh-notice,
+ .vo-preview,.vo-product-results>div,.vo-event pre,.vo-badge){
+ background:var(--vma-raised);border-color:var(--vma-line);color:var(--vma-ink);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(
+ .vh-tabs a,.vh-root button:not(.vh-primary),.vc-analytics-preset button,.vc-analytics-ledger-paging button){
+ background:var(--vma-raised);border-color:var(--vma-line);color:var(--vma-ink);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(
+ .vh-tabs a[aria-current=page],.vh-root .vh-primary,.vh-root .vh-switch button[aria-pressed=true]){
+ background:var(--vma-action);border-color:var(--vma-action);color:#fff;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(
+ .vh-root .vh-primary,.vh-tabs a[aria-current=page]):hover:not(:disabled){
+ background:var(--vma-action-hover);color:#fff;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vh-root button:not(.vh-primary):not([aria-pressed=true]):hover:not(:disabled){
+ background:#383838;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vh-root .vh-upload input::file-selector-button{
+ background:var(--vma-input);border:1px solid var(--vma-line);color:var(--vma-accent);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(
+ .vh-badge,.vh-error,.vo-status-on_hold,.vo-status-pending_payment,.vo-status-pre_order,.vo-status-processing,.vo-status-refunded,.vo-status-completed,.vo-status-cancelled,.vo-status-failed){
+ background:var(--vma-raised);border-color:var(--vma-line);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vh-badge,.vo-event small){
+ color:var(--vma-subtle);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vh-badge.active,.vo-status-completed){color:var(--vma-success)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vh-error,.vh-root .vh-danger,.vo-status-cancelled,.vo-status-failed){color:var(--vma-danger)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vo-status-pending_payment,.vo-status-on_hold){color:var(--vma-warning)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vo-status-processing,.vo-status-pre_order,.vo-order-link){color:var(--vma-accent)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vo-status-refunded{color:#acd4ff}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vm-invoice{
+ background:#fff;color:#222;color-scheme:light;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vm-invoice :is(h1,h2,h3,h4,p,th,td,strong,small){
+ color:#222;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vm-invoice .vm-invoice-note{color:#666}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vm-invoice a{color:#572498}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vm-invoice :is(th,td){
+ background:#fff;border-color:#eee;
+}
+}
+@media print{
+ body .vm-invoice,body .vm-invoice :is(h1,h2,h3,h4,p,th,td,strong,small,a){color:#222!important}
+ body .vm-invoice .vm-invoice-note{color:#666!important}
+}
