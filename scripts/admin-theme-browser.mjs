@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {randomUUID} from 'node:crypto';
 import {chromium} from 'playwright';
 const database=new URL(process.env.DATABASE_URL||'http://invalid');
 if(process.env.CP39_LOCAL_TEST!=='1'||database.hostname!=='127.0.0.1'||!database.pathname.startsWith('/vapmart_cp39_'))throw Error('Only disposable CP39 loopback fixtures are allowed');
@@ -74,6 +76,54 @@ try{
  await page.goto(BASE+'/admin/articles/seo-studio');await waitMode('admin','dark');
  await page.getByRole('heading',{name:'SEO Studio',exact:true}).waitFor();
  await page.reload();await waitMode('admin','dark');
+
+ // Verify the legacy banner manager shares Graphite tokens, including tabs and form.
+ await page.goto(BASE+'/admin/banners');
+ await page.locator('.vh-root[aria-busy="false"]').waitFor();
+ await waitMode('admin','dark');
+ for(const selector of ['.vh-list','.vh-editor','.vh-stats>div'])assert.equal(await color(selector),'rgb(31, 31, 31)',selector);
+ assert.equal(await color('.vh-preview'),'rgb(41, 41, 41)');
+ assert.equal(await color('.vh-tabs a[aria-current=page]'),'rgb(118, 37, 199)');
+ assert.equal(await color('.vh-tabs a:not([aria-current=page])'),'rgb(41, 41, 41)');
+ for(const width of [390,1440]){
+  await page.setViewportSize({width,height:900});await verifyGeometry();
+  await page.screenshot({path:OUT+'/admin-graphite-banner-'+width+'.png',animations:'disabled'});
+ }
+ // Produce only a synthetic draft order in the same disposable PostgreSQL fixture.
+ // Opening an invoice can create its immutable snapshot, so never run this against live.
+ assert.equal(process.env.PAYMENT_MODE,'disabled');
+ const require=createRequire(import.meta.url),{createFixture}=require('./cp39-fixture-server.cjs');
+ const {ProductsService}=require('../apps/api/dist/products'),{WarehouseService}=require('../apps/api/dist/warehouses');
+ const f=await createFixture(0);let orderId;
+ try{
+  const suffix=randomUUID().slice(0,8),admin=f.users['fixture-admin'];
+  const product=await f.app.get(ProductsService).create({name:'QA Desk Tray '+suffix,slug:'qa-tray-'+suffix,sku:'QA-TRAY-'+suffix.toUpperCase(),category:'home',description:'Synthetic desk accessory for isolated invoice rendering.',image_url:'https://example.invalid/tray.webp',price_idr:100000,stock_qty:0,weight_grams:500,length_cm:20,width_cm:10,height_cm:5},admin);
+  const warehouse=(await f.db.query("SELECT id FROM product.warehouses WHERE code='CP39-A'")).rows[0];
+  await f.app.get(WarehouseService).adjust(admin,{warehouseId:warehouse.id,productId:product.id,delta:3,reason:'receipt',notes:'Disposable UI fixture',idempotencyKey:randomUUID()});
+  await f.db.query('UPDATE product.products SET is_active=true WHERE id=$1',[product.id]);
+  const response=await fetch(f.base+'/v1/checkout/orders',{method:'POST',headers:{authorization:'Bearer fixture-buyer','content-type':'application/json'},body:JSON.stringify({items:[{productId:product.id,quantity:1}],name:'Invoice Fixture',phone:'081234567890',address:'Jalan Pengujian Nomor 39',city:'KOTA BANDUNG',province:'JAWA BARAT',postalCode:'40115',paymentMethod:'bank_transfer',idempotencyKey:randomUUID()})});
+  assert.ok(response.ok,'Failed to seed disposable invoice fixture: '+response.status);
+  orderId=(await response.json()).id;assert.ok(orderId);
+ }finally{await f.app.close();}
+ await page.goto(BASE+'/admin/orders/'+orderId);
+ await page.locator('.vo-badge').waitFor();
+ assert.equal(await color('.vo-badge'),'rgb(41, 41, 41)');
+ await page.goto(BASE+'/admin/orders/'+orderId+'/invoice');
+ await page.locator('.vm-invoice').waitFor();
+ for(const width of [390,1440]){
+  await page.setViewportSize({width,height:900});await verifyGeometry();
+  assert.equal(await color('.vm-invoice'),'rgb(255, 255, 255)');
+  assert.equal(await color('.vm-invoice h2','color'),'rgb(34, 34, 34)');
+  assert.equal(await color('.vm-invoice h3','color'),'rgb(34, 34, 34)');
+  assert.equal(await color('.vm-invoice td','color'),'rgb(34, 34, 34)');
+  await page.screenshot({path:OUT+'/admin-graphite-invoice-'+width+'.png',animations:'disabled'});
+ }
+ await page.emulateMedia({media:'print'});
+ assert.equal(await color('.vm-invoice h2','color'),'rgb(34, 34, 34)');
+ assert.equal(await color('.vm-invoice .vm-invoice-note','color'),'rgb(102, 102, 102)');
+ await page.emulateMedia({media:'screen'});
+ console.log('ADMIN_GRAPHITE_BANNER_INVOICE_PASS');
+
  assert.deepEqual(errors,[]);
  await writeFile(OUT+'/admin-graphite-report.json',JSON.stringify({pass:true,contrast:audit,independentPreferences:true,systemTheme:true,defaultDark:true,geometry:true},null,2));
  console.log('ADMIN_GRAPHITE_THEME_PASS',JSON.stringify(audit));
