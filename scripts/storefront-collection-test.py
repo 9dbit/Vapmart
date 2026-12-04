@@ -21,8 +21,12 @@ bag = dict(lamp, id='00000000-0000-4000-8000-000000000002', name='Tas kecil', sl
 variant = dict(lamp,id='00000000-0000-4000-8000-000000000003',sku='TIC-L01-BL',product_type='variation',option_values={'Warna':'Biru'})
 family = dict(lamp,slug='lampu-warna',sku=None,product_type='variable',variants=[variant],
               attributes=[{'name':'Warna','values':['Biru']}])
-categories = [dict(id=str(i), slug=slug, name=name, is_active=True, parent_id=None, image_url=None) for i, (slug,name) in enumerate(
-    [('accessories','Accessories'), ('decor','Dekorasi'), ('other','Lainnya')])]
+categories = [
+    dict(id=str(i), slug=slug, name=name, is_active=True, parent_id=None, image_url=None, product_count=count)
+    for i, (slug,name,count) in enumerate([
+        ('accessories','Accessories',1), ('decor','Dekorasi',1), ('other','Lainnya',0)
+    ])
+]
 
 class Fixture(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -375,10 +379,25 @@ def verify_home(page, base):
     page.goto(base+'/',wait_until='domcontentloaded')
     categories=page.locator('.vm-trendora-category')
     expect(categories.first).to_be_visible()
-    expect(categories).to_have_count(3)
-    # Active top-level categories stay visible even when they currently have no products.
+    expect(categories).to_have_count(8)
+    # The five previous-build category icons are always present as the default rail.
+    for label,href,image in [
+        ('Brand','/brand-partner',None),
+        ('Pod','/catalog?reference=pod#archive-gallery','/legacy/categories/pod.png'),
+        ('Mod','/catalog?reference=mod#archive-gallery','/legacy/categories/mod.png'),
+        ('Cartridge','/catalog?reference=cartridge#archive-gallery','/legacy/categories/cartridge.png'),
+        ('Liquid','/catalog?reference=e-juice#archive-gallery','/legacy/categories/liquid.png'),
+    ]:
+        tile=page.locator('.vm-live-categories a[href="'+href+'"]')
+        expect(tile).to_be_visible()
+        expect(tile.locator('.vm-trendora-category-title')).to_have_text(label)
+        if image:
+            expect(tile.locator('img')).to_have_attribute('src',image)
+            assert tile.locator('img').evaluate('(img)=>img.complete && img.naturalWidth>0'),image
+    # Active database categories extend the default rail, even without products.
     expect(page.locator('.vm-live-categories a[href="/catalog?category=other"]')).to_be_visible()
     expect(page.locator('.vm-live-categories a[href="/catalog?category=other"] .vm-trendora-category-title')).to_have_text('Lainnya')
+    expect(page.locator('.vm-live-categories a[href="/catalog?category=accessories"]')).to_be_visible()
     expect(page.locator('[data-home-category="accessories"] .vm-product-card h3')).to_have_text('Tas kecil')
     expect(page.locator('[data-home-category="decor"] .vm-product-card h3')).to_have_text('Lampu meja')
     expect(page.locator('.vm-live-categories a[href="/catalog?category=decor"]')).to_be_visible()
