@@ -125,6 +125,7 @@ const orderRow=await f.db.query("INSERT INTO product.orders(customer_user_id,sta
  await page.emulateMedia({media:'screen'});
  console.log('ADMIN_GRAPHITE_BANNER_INVOICE_PASS');
  await page.goto(BASE+'/admin/settings');
+ await choose('light','light');
  await page.goto(BASE+'/admin/media');
  await page.locator('.vml-root').waitFor();
  assert.equal(await color('.vml-tools','color'),'rgb(94, 90, 100)');
