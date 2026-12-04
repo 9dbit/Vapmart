@@ -21,7 +21,20 @@ try{
  await waitMode('admin','dark');
  assert.equal(await color('.vma27-access-page'),'rgb(16, 16, 16)');
  assert.equal(await color('.vma27-access-card'),'rgb(31, 31, 31)');
+ assert.equal(await color('html'),'rgb(16, 16, 16)');
+ assert.equal(await color('body'),'rgb(16, 16, 16)');
+ assert.equal(await color('.vma27-access-footer a','color'),'rgb(196, 154, 255)');
+ for(const width of [390,1200]){
+  await page.setViewportSize({width,height:800});
+  const bounds=await page.locator('.vma27-access-page').boundingBox();
+  assert.ok(bounds&&bounds.height>=800,'admin canvas must fill viewport at '+width);
+  await verifyGeometry();
+  await page.screenshot({path:OUT+'/admin-graphite-login-'+width+'.png',fullPage:true,animations:'disabled'});
+ }
+ await page.setViewportSize({width:1440,height:1000});
  await choose('light','light');await page.reload();await waitMode('admin','light');
+ assert.equal(await color('html'),'rgb(247, 246, 250)');
+ assert.equal(await color('body'),'rgb(247, 246, 250)');
  await page.getByRole('combobox',{name:'Tema admin',exact:true}).waitFor();
  assert.equal(await page.getByRole('combobox',{name:'Tema admin',exact:true}).inputValue(),'light');
  await choose('dark','dark');
