@@ -148,3 +148,28 @@ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .va-seo-
 }
 html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .va-seo-studio .vm-article-body :is(p,li,blockquote,h2,h3,h4){color:var(--vma-ink)}
 }
+
+/* Keep the full admin viewport neutral, including the canvas beneath short login forms.
+   The earlier CP26 min-height:65vh can win when its route stylesheet loads later. */
+@media screen{
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=light],
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=light] body{
+  background:#f7f6fa;
+ }
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark],
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body{
+  background:#101010;
+ }
+ html[data-vapmart-theme-scope=admin] body,
+ html[data-vapmart-theme-scope=admin] body .vma27-access-page,
+ html[data-vapmart-theme-scope=admin] body .vma27-workspace{
+  min-height:100vh;
+  min-height:100dvh;
+ }
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-access-page .vma27-access-footer{
+  border-color:var(--vma-line);
+ }
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-access-page .vma27-access-footer a{
+  color:var(--vma-accent);
+ }
+}
