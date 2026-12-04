@@ -123,6 +123,23 @@ try{
  assert.equal(await color('.vm-invoice .vm-invoice-note','color'),'rgb(102, 102, 102)');
  await page.emulateMedia({media:'screen'});
  console.log('ADMIN_GRAPHITE_BANNER_INVOICE_PASS');
+ await page.goto(BASE+'/admin/settings');
+ await page.locator('.vm-xendit-head p').waitFor();
+ assert.equal(await color('.vm-xendit-head p','color'),'rgb(196, 154, 255)');
+ await page.goto(BASE+'/admin?tab=shipping');
+ await page.locator('.vm-pin-help').waitFor();
+ assert.equal(await color('.vm-pin'),'rgb(41, 41, 41)');
+ assert.equal(await color('.vm-pin-help','color'),'rgb(184, 184, 184)');
+ assert.equal(await color('.vma26-gate-row strong','color'),'rgb(196, 154, 255)');
+ await choose('light','light');
+ assert.equal(await color('.vma27-sidebar-section','color'),'rgb(94, 90, 100)');
+ assert.equal(await color('.vm-pin-help','color'),'rgb(94, 90, 100)');
+ await choose('dark','dark');
+ await page.goto(BASE+'/admin/website');
+ await page.locator('.vwe-preview-frame').waitFor();
+ assert.equal(await color('.vwe-preview-frame .vm-home-section-head>a','color'),'rgb(196, 154, 255)');
+ console.log('ADMIN_GRAPHITE_SECONDARY_CONTRAST_PASS');
+
 
  assert.deepEqual(errors,[]);
  await writeFile(OUT+'/admin-graphite-report.json',JSON.stringify({pass:true,contrast:audit,independentPreferences:true,systemTheme:true,defaultDark:true,geometry:true},null,2));
