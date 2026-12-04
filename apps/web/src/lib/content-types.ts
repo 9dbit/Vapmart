@@ -28,7 +28,7 @@ export const defaultWebsiteConfig:WebsiteConfig={
   socials:{facebook:'',instagram:'',youtube:'',tiktok:''},
 };
 export interface WebsiteEnvelope {config:WebsiteConfig;version:number;updatedAt:string;}
-export interface PublicCategory {id:string;name:string;slug:string;parent_id:string|null;image_url:string|null;description?:string;is_active:boolean;sort_order?:number;}
+export interface PublicCategory {id:string;name:string;slug:string;parent_id:string|null;image_url:string|null;description?:string;is_active:boolean;sort_order?:number;product_count?:number;}
 export type ArticleBlock={id:string;type:'paragraph'|'heading'|'list'|'quote';text:string};
 export type ArticleStatus='draft'|'published'|'archived';
 export interface ArticleSeo {title:string;description:string;noindex:boolean;}
