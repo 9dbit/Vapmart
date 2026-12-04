@@ -1,7 +1,7 @@
 name: Vapmart Admin Dashboard Revision QA
 on:
   push:
-    branches: [feat/admin-dashboard-parity-import-20261124, 'fix/admin-catalog-*']
+    branches: [feat/admin-dashboard-parity-import-20261124, 'fix/admin-catalog-*', 'feat/cp56-seo-provider-editorial-*']
     paths:
       - "apps/api/src/catalog-workspace.ts"
       - "apps/api/src/catalog-controller.ts"
