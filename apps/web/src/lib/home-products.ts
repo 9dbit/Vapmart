@@ -3,6 +3,11 @@ import type {PublicCategory} from './content-types';
 
 export type HomeProductGroup={key:string;title:string;category:PublicCategory|null;products:Product[]};
 
+/** Keep top-level category navigation visible even when a category has no products yet. */
+export function homeCategoryTiles(categories:PublicCategory[]):PublicCategory[]{
+  return categories.filter(category=>category.is_active!==false&&!category.parent_id);
+}
+
 /** A parent category includes its descendants, matching the catalog filter. */
 export function homeProductGroups(products:Product[],categories:PublicCategory[],categoryIds:string[]):HomeProductGroup[]{
   const active=products.filter(product=>product.is_active&&product.product_type!=='variation'&&!product.parent_slug&&!product.slug.startsWith('demo-'));
