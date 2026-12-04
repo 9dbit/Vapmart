@@ -2,6 +2,7 @@
 import {useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import {useCustomerAuth} from '@/lib/customer-auth';
+import {AdminThemeControl} from '@/components/admin-theme-control';
 import {AdminBrandLogo} from '@/components/admin-brand-logo';
 import '../app/admin-v27.css';
 
@@ -47,7 +48,7 @@ export function AdminAccess({phase,onRetry}:{phase:AdminAccessPhase;onRetry:()=>
     </div>
    </section>
    <section className="vma27-access-card" aria-labelledby="admin-login-title">
-    <span className="vma27-access-chip"><span aria-hidden="true" className="vma27-secure-dot"/> SECURE ADMIN ACCESS</span>
+    <div className="vma-theme-access-header"><span className="vma27-access-chip"><span aria-hidden="true" className="vma27-secure-dot"/> SECURE ADMIN ACCESS</span><AdminThemeControl/></div>
     <h2 id="admin-login-title">Selamat datang kembali.</h2>
     <p className="vma27-access-subtitle">Masuk untuk melanjutkan pekerjaan di Vapmart.</p>
     {!auth.configured||phase==='unconfigured'?

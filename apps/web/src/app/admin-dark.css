@@ -1,0 +1,150 @@
+/* Admin-only theme. Reuse the official logo and shared storefront theme attribute;
+   a separate route preference prevents changing the customer's appearance.
+   Graphite surfaces are strictly neutral; violet is an interaction accent. */
+.vma-theme-control{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:5px 9px;border:1px solid #dedbe3;border-radius:10px;background:#fff;color:#8310e8;min-height:36px;white-space:nowrap}
+.vma-theme-control svg{flex:none}
+.vma-theme-control select{width:auto;min-width:0;max-width:84px;border:0!important;padding:3px 0!important;background:transparent!important;color:#333!important;font:inherit;font-size:12px!important;font-weight:650;cursor:pointer;box-shadow:none!important}
+.vma-theme-control:focus-within{outline:2px solid #a66bef;outline-offset:2px}
+.vma-theme-access-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+@media(max-width:760px){
+ .vma27-topbar-actions{gap:6px}
+ .vma-theme-control{padding:4px 6px;gap:4px;min-height:36px}
+ .vma-theme-control svg{width:15px;height:15px}
+ .vma-theme-control select{font-size:11px!important;max-width:72px}
+}
+@media screen{
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark]{
+ --vma-bg:#101010;--vma-sidebar:#171717;--vma-card:#1f1f1f;--vma-raised:#292929;
+ --vma-input:#161616;--vma-line:#383838;--vma-ink:#f2f2f2;--vma-subtle:#b8b8b8;
+ --vma-muted:#a3a3a3;--vma-accent:#c49aff;--vma-action:#7625c7;--vma-action-hover:#6720af;
+ --vma-danger:#ffabb5;--vma-success:#9ad8ae;--vma-warning:#f1cb89;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body{
+ background:var(--vma-bg);color:var(--vma-ink);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page){
+ --vma-brand:var(--vma-accent);--vma-brand-hover:var(--vma-action-hover);--vma-brand-tint:#292929;
+ --vma-card:#1f1f1f;--vma-input:#161616;--vma-line:#383838;--vma-ink:#f2f2f2;
+ --vma-subtle:#b8b8b8;--vma-field-text:#f2f2f2;
+ --vc-ink:var(--vma-ink);--vc-muted:var(--vma-subtle);--vc-purple:var(--vma-accent);
+ --admin-surface:var(--vma-card);--admin-border:var(--vma-line);--admin-muted:var(--vma-subtle);
+ background:var(--vma-bg);color:var(--vma-ink);
+ color-scheme:dark;
+}
+/* Structural layers: no violet tint on cards, topbar, or navigation. */
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-sidebar,.vma27-topbar){
+ background:var(--vma-sidebar);border-color:var(--vma-line);box-shadow:none;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(.vma27-main,.vma27-content,.vc-root){color:var(--vma-ink)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(
+ .vma26-panel,.vc-panel,.vma27-access-card,.vma26-kpis>div,.vma27-locked-card,.vma26-hero,
+ .vml-card,.vml-stats>div,.vml-detail,.vpr-dialog,.vc-dialog,.vc-product,.vc-voucher-stats>div,
+ .vc-bulk-toolbar,.vc-analytics-filter,.vc-analytics-kpi,.vc-analytics-segment,.vc-analytics-panel,
+ .vm-ops-stats>div,.vm-xendit-panel,.va-article-savebar,.va-preview-panel,.va-seo-preview,
+ .vwe-actions,.vwe-preview,.vawb-dialog){
+ background:var(--vma-card);border-color:var(--vma-line);color:var(--vma-ink);box-shadow:none;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(
+ .vma27-guide-steps>button,.vma27-secure-state,.vma27-access-highlights strong,.vma26-thumb,.vma26-gallery>div,.vma26-logo-preview,
+ .vma26-state,.vma26-pill,.vc-chip,.vc-photo,.vc-gallery img,.vc-variant,.vc-variant-status,.vc-switch,
+ .vc-stats>div,.vc-review-item,.vc-reply,.vc-voucher-card,.vc-voucher-meta span,.vc-voucher-life,
+ .vc-promo-card,.vc-promo-badges span,.vc-publish-checklist,.vc-publication-note,.vc-bulk-results,
+ .vc-archive-publish-guide,.vc-analytics-meta,.vc-analytics-ok,.vml-image,.vml-private,.vpr-image,.vpr-source-badge,.vpr-provenance,
+ .vm-ops-status,.vm-ops-connection,.vm-xendit-check,.vm-xendit-callback,.vm-xendit-flag,.vm-xendit-notice,
+ .vm-carrier-group,.vm-carrier-option,.vm-carrier-info,.vawb-header,.vawb-footer,.vawb-summary>div,
+ .vawb-batch,.vawb-empty,.vawb-next,.vawb-ready,.vawb-preflight,.vawb-booked,.vawb-state,.vawb-info,
+ .va-article-thumb,.va-article-block,.va-preview-heading,.va-article-state,.va-studio-job,.vwe-preview-scroll){
+ background:var(--vma-raised);border-color:var(--vma-line);color:var(--vma-ink);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(
+ .vma27-sidebar-section,.vma27-official-brand-caption,.vma27-topbar-title small,.vma27-user-email,
+ .vma27-locked-card p,.vma27-page-heading p:not(.vma26-eyebrow),.vma27-access-intro>p,.vma27-access-subtitle,
+ .vma27-access-highlights div,.vma27-access-label,.vma27-access-loading,.vma27-access-footer,
+ .vma27-guide-steps>button>small,.vma26-muted,.vma26-panel>p:not(.vma26-eyebrow),.vma26-kpis span,.vma26-kpis small,
+ .vma26-gate-row,.vma26-section-head>div>p:last-child,.vma26-item-info small,.vma26-orders td small,
+ .vc-muted,.vc-optional,.vc-bulk-toolbar-title small,.vc-bulk-count,.vc-bulk-results>span,.vc-review-photos small,
+ .vc-analytics-filter-title p,.vc-analytics-kpi span,.vc-analytics-kpi small,.vc-analytics-legend,.vc-analytics-day-label,
+ .vc-analytics-chart-empty,.vc-analytics-subline,.vc-analytics-segment span,.vc-analytics-segment small,.vc-analytics-ledger-paging,.vc-analytics-disclosure,
+ .vml-heading p,.vml-footnote,.vml-stats small,.vml-tools,.vml-card-info span,.vml-detail dt,.vml-pagination,.vml-empty-detail p,.vml-notice,
+ .vpr-note,.vpr-toolbar>span,.vpr-row-info>small,.vpr-provenance-note,.vpr-details-layout dt,
+ .vm-warehouse-heading p,.vm-fulfillment-heading p,.vm-ops-hint,.vm-ops-stats small,.vm-ops-location small,.vm-ops-table td small,
+ .vm-ops-connection small,.vm-ops-connection p,.vm-xendit-head span,.vm-xendit-note,.vm-xendit-foot,.vm-xendit-callback small,
+ .vm-carrier-top p,.vm-carrier-footer p,.vm-carrier-option small,.vm-carrier-mark,.vm-carrier-group-head small,
+ .vawb-header small,.vawb-batch-head small,.vawb-booked small,.vawb-summary small,.vawb-header p,.vawb-footer p,.vawb-preflight small){
+ color:var(--vma-subtle);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(
+ h1,h2,h3,h4,.vma27-locked-card strong,.vma27-guide-steps>button>strong,.vma26-kpis strong,.vc-stats strong,
+ .vml-stats strong,.vml-detail dd,.vm-ops-stats strong,.vm-ops-location strong,.vm-carrier-option strong,
+ .vc-analytics-kpi strong,.vc-analytics-segment strong,.vc-analytics-segment b,.vawb-summary strong,.vc-bulk-toolbar-title strong){
+ color:var(--vma-ink);
+}
+/* Purple only in icons, links, active markers, focus and primary actions. */
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(
+ .vma27-side-symbol,.vma27-lock-icon,.vma27-access-kicker,.vma27-access-chip,.vma27-guide-steps>button>span,
+ .vma26-eyebrow,.vc-heading small,.vma27-access-intro h1 span,.vml-card-info small,.vpr-dialog-head,
+ .vc-archive-publish-guide a,.vc-publication-required,.vc-bulk-pick,.vc-bulk-results li a,.vo-order-link,
+ .va-studio-url,.va-article-thumb svg,.va-seo-checks li>span,.vm-xendit-foot a,.vm-xendit-callback code,
+ .vwe-section-name span,.vwe-category-picker small,.vma-theme-control svg){color:var(--vma-accent)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-side-link,.vma27-side-link:hover){
+ background:transparent;color:var(--vma-subtle);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vma27-side-link:is(.is-active,:hover){
+ background:var(--vma-raised);color:var(--vma-ink);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-side-marker,.vma27-secure-state>span,.vma27-secure-dot){background:var(--vma-accent)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(
+ .vma27-menu-toggle,.vma27-close-nav,.vma27-storefront-link,.vma27-signout,.vma27-outline-button,.vma27-heading-action,.vma27-password-wrap button,
+ .vma26-btn-light,.vma26-item-actions button,.vma26-item-actions a,.vc-button,.vc-root button,.vc-nav a,
+ .vml-folders button,.vml-pagination button,.vml-actions button,.vpr-row-actions button,.vpr-pagination button,.vpr-dialog-head button,
+ .vm-ops-secondary,.vm-ops-tabs button,.vm-carrier-controls button,.vm-carrier-refresh,.vm-carrier-group-head button,.vawb-close,.vawb-dialog button,.vawb-dialog a.vawb-link,
+ .vma-theme-control){
+ background:var(--vma-raised);border-color:var(--vma-line);color:var(--vma-ink);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(
+ .vma26-btn-dark,.vma27-primary-button,.vc-root .vc-primary,.vc-nav a[aria-current=page],
+ .vml-folders button.active,.vml-actions .vml-primary,.vpr-row-actions .vpr-publish-action,.vm-ops-primary,
+ .vm-ops-tabs button.active,.vm-xendit-refresh,.vm-xendit-callback button,.vawb-dialog .vawb-primary,
+ .va-seo-tabs button[aria-pressed=true],.vwe-size-controls button[aria-pressed=true],.va-article-state.is-published,.vma26-pill.active){
+ background:var(--vma-action);border-color:var(--vma-action);color:#fff;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(
+ .vc-root .vc-primary,.vma26-btn-dark,.vma27-primary-button,.vm-ops-primary,.vawb-dialog .vawb-primary):hover:not(:disabled){background:var(--vma-action-hover);border-color:var(--vma-action-hover)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){
+ background:var(--vma-input);color:var(--vma-ink);border-color:var(--vma-line);box-shadow:none;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma-theme-control select{
+ background:transparent!important;color:var(--vma-ink)!important;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma-theme-control option{background:var(--vma-card);color:var(--vma-ink)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(input,textarea)::placeholder{color:var(--vma-muted)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(label,.vm-ops-form label,.vml-detail label,.vma26-cols>label,.vma26-editor>label){color:var(--vma-subtle)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--vma-accent);outline-offset:2px}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(input[type=checkbox],input[type=radio]){accent-color:var(--vma-action)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vc-table,.vma26-orders table,.vm-ops-table table) :is(th,td){
+ border-color:var(--vma-line);color:var(--vma-ink);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vc-table,.vma26-orders table,.vm-ops-table table) th{background:var(--vma-raised);color:var(--vma-subtle)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vc-editor-bar,.vma26-message,.vc-notice,.vm-ops-feedback,.vma26-editor .vma26-upload,.vc-product.is-bulk-selected,.vwe-sections li.is-active,.vm-carrier-option.is-active,.vm-carrier-group .vm-carrier-option.is-active){
+ background:var(--vma-raised);color:var(--vma-ink);border-color:var(--vma-line);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vc-status-chip.is-active,.vc-variant-status.is-active,.vma26-state.live,.vm-ops-status.active,.vc-voucher-life.is-active){
+ background:var(--vma-raised);color:var(--vma-success);border-color:var(--vma-line);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body :is(.vma27-workspace,.vma27-access-page) :is(
+ .vc-alert,.vc-danger,.vc-import-help,.vpr-error,.vml-error,.vm-xendit-error,.vawb-error,.vma27-access-alert){
+ background:var(--vma-raised);color:var(--vma-danger);border-color:var(--vma-line);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vpr-catalog-warning,.vm-carrier-warning,.vawb-warning,.vawb-preflight ul,.vc-voucher-life.is-scheduled){
+ background:var(--vma-raised);color:var(--vma-warning);border-color:var(--vma-line);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vc-error-row,.vc-bulk-results li span){color:var(--vma-danger)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vc-success-row,.vm-xendit-check .is-ready){color:var(--vma-success)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vm-xendit-check .is-missing{color:var(--vma-warning)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vc-analytics-bars{background:linear-gradient(to top,var(--vma-line) 1px,transparent 1px) bottom/100% 50px}
+/* Keep editorial review readable; don't recolor uploaded media or invoice print styles. */
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .va-seo-studio .vm-article-body{
+ background:var(--vma-input);color:var(--vma-ink);border-color:var(--vma-line);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .va-seo-studio .vm-article-body :is(p,li,blockquote,h2,h3,h4){color:var(--vma-ink)}
+}
