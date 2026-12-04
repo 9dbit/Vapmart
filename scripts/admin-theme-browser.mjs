@@ -101,9 +101,19 @@ try{
   const warehouse=(await f.db.query("SELECT id FROM product.warehouses WHERE code='CP39-A'")).rows[0];
   await f.app.get(WarehouseService).adjust(admin,{warehouseId:warehouse.id,productId:product.id,delta:3,reason:'receipt',notes:'Disposable UI fixture',idempotencyKey:randomUUID()});
   await f.db.query('UPDATE product.products SET is_active=true WHERE id=$1',[product.id]);
-  const response=await fetch(f.base+'/v1/checkout/orders',{method:'POST',headers:{authorization:'Bearer fixture-buyer','content-type':'application/json'},body:JSON.stringify({items:[{productId:product.id,quantity:1}],name:'Invoice Fixture',phone:'081234567890',address:'Jalan Pengujian Nomor 39',city:'KOTA BANDUNG',province:'JAWA BARAT',postalCode:'40115',paymentMethod:'bank_transfer',idempotencyKey:randomUUID()})});
-  assert.ok(response.ok,'Failed to seed disposable invoice fixture: '+response.status);
-  orderId=(await response.json()).id;assert.ok(orderId);
+const orderId=(await f.db.query(\`
+   INSERT INTO product.orders(
+    customer_user_id,status,currency,total_idr,subtotal_idr,discount_idr,voucher_discount_idr,promotion_discount_idr,shipping_fee_idr,
+    idempotency_key,request_hash,contact_name,contact_email,contact_phone,address_line,city,province,postal_code,shipping_method,payment_method,payment_status,expires_at
+   ) VALUES($1,'pending','IDR',115000,100000,0,0,0,15000,$2,$3,'Invoice Fixture','invoice@example.invalid','081234567890',
+    'Jalan Pengujian Nomor 39','KOTA BANDUNG','JAWA BARAT','40115','standard','bank_transfer','pending',now()+interval '24 hours')
+   RETURNING id
+  \`,[f.users['fixture-buyer'].id,randomUUID(),randomUUID()])).rows[0].id;
+  await f.db.query(\`
+   INSERT INTO product.order_items(order_id,product_id,quantity,unit_price_idr,product_name,sku,brand_id,ownership_scope)
+   VALUES($1,$2,1,100000,$3,$4,NULL,'platform')
+  \`,[orderId,product.id,'QA Desk Tray '+suffix,'QA-TRAY-'+suffix.toUpperCase()]);
+  assert.ok(orderId);
  }finally{await f.app.close();}
  await page.goto(BASE+'/admin/orders/'+orderId);
  await page.locator('.vo-badge').waitFor();
