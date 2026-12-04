@@ -64,10 +64,10 @@ export function WebsiteEditor({previewData}:{previewData:PreviewData}){
           <section className="vc-panel"><h2>Susunan halaman depan</h2><p className="vc-muted">Atur posisi dan buka bagian untuk mengedit isinya.</p>
             <ol className="vwe-sections">{config.sections.map((section,index)=><li key={section.id} className={active===section.id?'is-active':''}>
               <button type="button" className="vwe-section-name" onClick={()=>setActive(section.id)} aria-expanded={active===section.id} aria-controls="vwe-section-settings"><span>{String(index+1).padStart(2,'0')}</span>{sectionLabels[section.id]}</button>
-              <label className="vwe-toggle"><input type="checkbox" checked={section.visible} disabled={section.id==='products'} onChange={e=>update('sections',config.sections.map(s=>s.id===section.id?{...s,visible:e.target.checked}:s))}/><span className="sr-only">Tampilkan {sectionLabels[section.id]}</span></label>
+              <label className="vwe-toggle"><input type="checkbox" checked={section.id==='categories'?true:section.visible} disabled={section.id==='products'||section.id==='categories'} onChange={e=>update('sections',config.sections.map(s=>s.id===section.id?{...s,visible:e.target.checked}:s))}/><span className="sr-only">{section.id==='categories'?'Navigasi kategori selalu tampil':'Tampilkan '+sectionLabels[section.id]}</span></label>
               <div className="vwe-order"><button type="button" disabled={index===0} aria-label={'Naikkan '+sectionLabels[section.id]} onClick={()=>move(index,-1)}>↑</button><button type="button" disabled={index===config.sections.length-1} aria-label={'Turunkan '+sectionLabels[section.id]} onClick={()=>move(index,1)}>↓</button></div>
             </li>)}</ol>
-            <small className="vc-muted">Bagian produk selalu tampil agar beranda tetap berisi katalog.</small>
+            <small className="vc-muted">Navigasi kategori dan bagian produk selalu tampil agar ikon kategori tetap mudah ditemukan.</small>
           </section>
           <section className="vc-panel vwe-fields" id="vwe-section-settings" aria-label={'Pengaturan '+sectionLabels[active]}>
             <h2>{sectionLabels[active]}</h2>

@@ -375,7 +375,10 @@ def verify_home(page, base):
     page.goto(base+'/',wait_until='domcontentloaded')
     categories=page.locator('.vm-trendora-category')
     expect(categories.first).to_be_visible()
-    expect(categories).to_have_count(2)
+    expect(categories).to_have_count(3)
+    # Active top-level categories stay visible even when they currently have no products.
+    expect(page.locator('.vm-live-categories a[href="/catalog?category=other"]')).to_be_visible()
+    expect(page.locator('.vm-live-categories a[href="/catalog?category=other"] .vm-trendora-category-title')).to_have_text('Lainnya')
     expect(page.locator('[data-home-category="accessories"] .vm-product-card h3')).to_have_text('Tas kecil')
     expect(page.locator('[data-home-category="decor"] .vm-product-card h3')).to_have_text('Lampu meja')
     expect(page.locator('.vm-live-categories a[href="/catalog?category=decor"]')).to_be_visible()
