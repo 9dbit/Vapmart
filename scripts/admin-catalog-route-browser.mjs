@@ -85,7 +85,9 @@ try{
  // An incomplete draft must stay private and show the exact reason instead of failing silently.
  await page.goto(BASE+'/admin/products/'+incomplete.product.id);await ready();
  await page.getByRole('button',{name:'Publikasikan',exact:true}).click();
- await page.getByRole('alert').filter({hasText:'Produk belum bisa dipublikasikan.'}).waitFor();
+ const publishAlert=page.getByRole('alert').filter({hasText:'Produk belum bisa dipublikasikan.'});
+ await publishAlert.first().waitFor();
+ assert.equal(await publishAlert.count(),1,'publish error must be shown once');
  await page.getByText('Masukkan harga jual lebih dari Rp0 untuk produk atau varian.',{exact:true}).waitFor();
  assert.equal((await detail(incomplete.product.id)).product.is_active,false);
 
@@ -104,7 +106,7 @@ try{
  }
  await page.getByLabel('Upload gambar utama dan pendukung',{exact:true}).setInputFiles(uiPhotos);
  await page.waitForFunction(()=>document.querySelectorAll('.vc-photo img').length===3);
- await page.getByLabel('Harga normal (Rp)',{exact:true}).fill('65000');
+ await page.getByLabel('Harga normal',{exact:true}).fill('65000');
  for(const [label,value] of [['Berat (gram)','100'],['Panjang (cm)','10'],['Lebar (cm)','8'],['Tinggi (cm)','3']])
   await page.getByLabel(label,{exact:true}).fill(value);
  await page.getByLabel('Stok Gudang Uji A',{exact:true}).fill('5');
