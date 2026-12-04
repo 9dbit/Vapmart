@@ -1,11 +1,47 @@
 import type {Product} from './types';
 import type {PublicCategory} from './content-types';
+import {homepageCategoryTiles as defaultCategoryTiles} from './merchandising';
 
 export type HomeProductGroup={key:string;title:string;category:PublicCategory|null;products:Product[]};
+export type HomeCategoryTile={key:string;name:string;image:string|null;href:string;source:'legacy'|'live'};
 
-/** Keep top-level category navigation visible even when a category has no products yet. */
-export function homeCategoryTiles(categories:PublicCategory[]):PublicCategory[]{
-  return categories.filter(category=>category.is_active!==false&&!category.parent_id);
+const defaultCategorySlugs=new Set(['brand','pod','mod','cartridge','e-juice','liquid']);
+
+/**
+ * The five original visual category shortcuts are part of the storefront's
+ * default navigation, not inventory data. Keep them present when the only
+ * database category is the protected, empty Accessories fallback.
+ *
+ * If a matching live category exists, use its real URL and uploaded image;
+ * otherwise preserve the previous read-only archive destination and artwork.
+ * Additional active top-level categories are appended after the defaults.
+ */
+export function homeCategoryTiles(categories:PublicCategory[]):HomeCategoryTile[]{
+  const active=categories.filter(category=>category.is_active!==false&&!category.parent_id);
+  const bySlug=new Map(active.map(category=>[category.slug,category]));
+  const used=new Set<string>();
+  const defaults:HomeCategoryTile[]=defaultCategoryTiles.map(item=>{
+    const aliases=item.legacy_key==='e-juice'?['e-juice','liquid']:item.legacy_key==='brand'?[]:[item.legacy_key];
+    const category=aliases.map(slug=>bySlug.get(slug)).find((value):value is PublicCategory=>Boolean(value));
+    if(category){
+      used.add(category.id);
+      return {key:category.id,name:category.name,image:category.image_url||item.image,
+        href:'/catalog?category='+encodeURIComponent(category.slug),source:'live'};
+    }
+    const href=item.legacy_key==='brand'?item.href:
+      '/catalog?reference='+encodeURIComponent(item.legacy_key)+'#archive-gallery';
+    return {key:'legacy-'+item.legacy_key,name:item.name,image:item.image,href,source:'legacy'};
+  });
+  const extras:HomeCategoryTile[]=active
+    .filter(category=>!used.has(category.id)&&!defaultCategorySlugs.has(category.slug)&&category.slug!=='accessories')
+    .map(category=>({key:category.id,name:category.name,image:category.image_url,
+      href:'/catalog?category='+encodeURIComponent(category.slug),source:'live'}));
+  const accessories=active.find(category=>category.slug==='accessories');
+  if(accessories&&Number(accessories.product_count??0)>0){
+    extras.push({key:accessories.id,name:accessories.name,image:accessories.image_url,
+      href:'/catalog?category='+encodeURIComponent(accessories.slug),source:'live'});
+  }
+  return [...defaults,...extras];
 }
 
 /** A parent category includes its descendants, matching the catalog filter. */
