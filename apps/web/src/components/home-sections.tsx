@@ -37,8 +37,8 @@ export function HomeSections({config,products,categories,brands,heroResult,produ
     categories:<section className="main-container vm-trendora-categories vm-live-categories" id={id('categories')} aria-labelledby={id('categories-title')}>
       <div className="vm-home-section-head"><h2 id={id('categories-title')}>{config.categoriesTitle}</h2><Link href="/catalog">Semua kategori <Icon name="next"/></Link></div>
       {categoryTiles.length>0?<div className="vm-trendora-category-grid">
-        {categoryTiles.map(category=><Link href={'/catalog?category='+encodeURIComponent(category.slug)} key={category.id} className="vm-trendora-category" aria-label={'Lihat produk '+category.name} title={category.name}>
-          <span className="vm-trendora-category-image">{category.image_url?<img src={category.image_url} width={112} height={112} alt="" loading="lazy"/>:<Icon name="categories"/>}</span>
+        {categoryTiles.map(category=><Link href={category.href} key={category.key} className="vm-trendora-category" aria-label={'Lihat kategori '+category.name} title={category.name}>
+          <span className="vm-trendora-category-image">{category.image?<img src={category.image} width={112} height={112} alt="" loading="eager"/>:<Icon name="categories"/>}</span>
           <span className="vm-trendora-category-title">{category.name}</span>
         </Link>)}
       </div>:<p className="vm-home-category-notice" role="status">{categoryError?'Kategori belum dapat dimuat.':'Kategori akan segera ditampilkan.'}</p>}
