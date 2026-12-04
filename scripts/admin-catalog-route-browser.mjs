@@ -109,7 +109,7 @@ try{
   await page.getByLabel(label,{exact:true}).fill(value);
  await page.getByLabel('Stok Gudang Uji A',{exact:true}).fill('5');
  await page.getByRole('button',{name:'Simpan draft',exact:true}).click();
- await page.waitForURL(url=>url.pathname.startsWith('/admin/products/')&&url.pathname.length>17);
+ await page.waitForURL(url=>url.pathname.startsWith('/admin/products/')&&url.pathname.split('/').at(-1)?.length===36);
  const uiProductId=new URL(page.url()).pathname.split('/').at(-1);
  let uiDraft=await detail(uiProductId);
  assert.equal(uiDraft.product.is_active,false,'new product must be private immediately after save');
