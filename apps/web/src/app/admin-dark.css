@@ -237,3 +237,49 @@ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-w
  body .vm-invoice,body .vm-invoice :is(h1,h2,h3,h4,p,th,td,strong,small,a){color:#222!important}
  body .vm-invoice .vm-invoice-note{color:#666!important}
 }
+
+/* Full route audit: restore secondary text readability in both themes.
+   All rules remain inside the admin theme scope. */
+@media screen{
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=light] body .vma27-workspace{
+ --vma-subtle:#5e5a64;
+ --vc-muted:var(--vma-subtle);
+ --admin-muted:var(--vma-subtle);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=light] body .vma27-workspace :is(
+ .vma27-sidebar-section,.vma27-sidebar-brand-text small,.vma27-official-brand-caption,
+ .vma27-topbar-title small,.vma27-locked-card p,.vma26-kpis small,
+ .vma26-section-head h2 span,.vma26-section-head>div>p:last-child,.vma26-gate-row,
+ .vc-analytics-kpi small,.vc-analytics-disclosure,.vml-stats small,.vml-empty-detail p,.vml-notice,
+ .vm-pin-head span,.vm-pin-help){
+ color:var(--vma-subtle);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=light] body .vma27-workspace .vc-root :is(
+ .vc-nav a:not([aria-current=page]),.vc-button:not(.vc-primary):not(.vc-danger)){
+ color:var(--vma-subtle);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=light] body .vma27-workspace .vm-pin{
+ background:#fafafa;color:#30293a;border-color:#dedede;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=light] body .vma27-workspace .vm-pin-preview{
+ background:#fff;color:#30293a;
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(
+ .vm-xendit-head p,.vma26-gate-row strong){
+ color:var(--vma-accent);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace :is(.vm-pin,.vm-pin-preview){
+ background:var(--vma-raised);color:var(--vma-ink);border-color:var(--vma-line);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vm-pin :is(.vm-pin-head span,.vm-pin-help,.vm-pin-preview small){
+ color:var(--vma-subtle);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vm-pin a{color:var(--vma-accent)}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vm-pin button{
+ background:var(--vma-input);color:var(--vma-ink);border-color:var(--vma-line);
+}
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-workspace .vwe-preview-frame :is(
+ .vm-home-section-head>a,.vm-home-empty>a,.vm-price-currency,.vm-price-amount,.vm-footer-news-link){
+ color:var(--vma-accent);
+}
+}
