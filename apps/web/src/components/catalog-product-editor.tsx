@@ -89,6 +89,6 @@ export function CatalogProductEditor({id,archivePublish=false}:{id?:string;archi
    <h3>Perbaiki sebelum publish</h3><p>Produk tetap Draft hingga semua pemeriksaan lulus. Pilih bagian untuk memperbaiki datanya.</p>
    <ul>{publishProblems.map((problem,i)=><li key={i}><a href={problem.anchor}>{problem.text}</a></li>)}</ul>
   </section>}
-  <CatalogNotice error={error} message={notice}/><div className="vc-editor-bar"><span>{active?'Produk tayang':'Draft / belum tayang'}</span><div className="vc-actions">{id&&<button disabled={busy} type="button" onClick={changeState}>{active?'Nonaktifkan':archivePublish?'Publish ke Katalog':'Publikasikan'}</button>}<button className="vc-primary" disabled={busy} type="submit">{busy?'Menyimpan...':id?'Simpan perubahan':'Simpan draft'}</button></div></div>
+  <div className="vc-editor-bar"><span>{active?'Produk tayang':'Draft / belum tayang'}</span><div className="vc-actions">{id&&<button disabled={busy} type="button" onClick={changeState}>{active?'Nonaktifkan':archivePublish?'Publish ke Katalog':'Publikasikan'}</button>}<button className="vc-primary" disabled={busy} type="submit">{busy?'Menyimpan...':id?'Simpan perubahan':'Simpan draft'}</button></div></div>
  </form>;
 }
