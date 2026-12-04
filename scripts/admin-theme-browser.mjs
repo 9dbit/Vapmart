@@ -125,13 +125,14 @@ const orderRow=await f.db.query("INSERT INTO product.orders(customer_user_id,sta
  await page.emulateMedia({media:'screen'});
  console.log('ADMIN_GRAPHITE_BANNER_INVOICE_PASS');
  await page.goto(BASE+'/admin/settings');
+ await page.locator('.vm-xendit-head p').waitFor();
+ await choose('dark','dark');
+ assert.equal(await color('.vm-xendit-head p','color'),'rgb(196, 154, 255)');
  await choose('light','light');
  await page.goto(BASE+'/admin/media');
  await page.locator('.vml-root').waitFor();
  assert.equal(await color('.vml-tools','color'),'rgb(94, 90, 100)');
-
- await page.locator('.vm-xendit-head p').waitFor();
- assert.equal(await color('.vm-xendit-head p','color'),'rgb(196, 154, 255)');
+ await choose('dark','dark');
  await page.goto(BASE+'/admin?tab=shipping');
  await page.locator('.vm-pin-help').waitFor();
  assert.equal(await color('.vm-pin'),'rgb(41, 41, 41)');
