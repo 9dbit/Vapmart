@@ -297,3 +297,24 @@ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-w
  html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vm-invoice a{color:#572498!important}
  html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vm-invoice :is(th,td){background:#fff!important;border-color:#eee!important}
 }
+
+/* Light-mode secondary copy uses a neutral graphite tone with AA-friendly contrast. */
+@media screen{
+html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=light] body .vma27-workspace :is(
+ .vma27-sidebar-section,.vma27-sidebar-brand-text small,.vma27-official-brand-caption,
+ .vma27-topbar-title small,.vma27-locked-card p,.vma26-kpis small,.vma26-section-head h2 span,
+ .vma26-section-head>div>p:last-child,.vma26-gate-row,.vma26-item-info small,.vma26-orders td small,
+ .vma26-archive-body small,.vma26-muted,.vma26-eyebrow,.vma26-panel>p:not(.vma26-eyebrow),
+ .vpr-note,.vpr-provenance-note,.vpr-toolbar>span,.vpr-image>span,.vpr-row-info>small,.vpr-source-count,.vpr-details-layout dt,
+ .vml-heading p,.vml-footnote,.vml-stats small,.vml-image span,.vml-card-info span,.vml-detail label,
+ .vml-pagination,.vml-empty-detail p,.vml-notice,
+ .vc-analytics-filter-title p,.vc-analytics-controls label,.vc-analytics-kpi small,.vc-analytics-day-label,
+ .vc-analytics-chart-empty,.vc-analytics-segment span,.vc-analytics-segment small,.vc-analytics-ledger-paging,.vc-analytics-disclosure,
+ .vm-warehouse-heading p,.vm-fulfillment-heading p,.vm-ops-hint,.vm-ops-stats small,.vm-ops-location small,
+ .vm-ops-table th,.vm-ops-table td small,.vm-ops-connection small,.vm-ops-connection p,
+ .vm-fulfillment-timeline small,.vm-courier-blockers span,
+ .vm-carrier-top p,.vm-carrier-info,.vm-carrier-footer p,.vm-carrier-option small,.vm-carrier-group-head small,
+ .vm-xendit-callback small,.vm-xendit-note,.vm-xendit-foot,.vm-xendit-head span,.vm-pin-head span,.vm-pin-help){
+ color:#5e5a64!important;
+}
+}
