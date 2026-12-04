@@ -318,3 +318,9 @@ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=light] body .vma27-
  color:#5e5a64!important;
 }
 }
+
+@media screen{
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=light] body .vma27-workspace :is(.vml-tools,.vml-search){
+  color:#5e5a64!important;
+ }
+}
