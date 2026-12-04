@@ -39,8 +39,9 @@ import './product-shipping-v4.css';
 import './product-shipping-v5.css';
 import './shipping-emblems.css';
 import './storefront-loading.css';
+import './admin-dark.css';
 // Runs before React hydration, preventing a bright flash on dark-theme return visits.
-const initialThemeScript="(function(){var root=document.documentElement;var pref='light';try{var stored=localStorage.getItem('vapmart.color-mode.v1');if(stored==='dark'||stored==='light'||stored==='system')pref=stored}catch(e){}var system=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=pref==='system'?(system?'dark':'light'):pref;root.setAttribute('data-vapmart-color-mode',resolved);root.style.colorScheme=resolved;var meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=resolved==='dark'?'#131317':'#ffffff'})();";
+const initialThemeScript="(function(){var root=document.documentElement;var admin=/^\\/admin(?:\\/|$)/.test(location.pathname);var scope=admin?'admin':'storefront';var pref=admin?'dark':'light';try{var stored=localStorage.getItem(admin?'vapmart.admin-color-mode.v1':'vapmart.color-mode.v1');if(stored==='dark'||stored==='light'||stored==='system')pref=stored}catch(e){}var system=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=pref==='system'?(system?'dark':'light'):pref;root.setAttribute('data-vapmart-theme-scope',scope);root.setAttribute('data-vapmart-color-mode',resolved);root.style.colorScheme=resolved;var meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=resolved==='dark'?(admin?'#101010':'#131317'):'#ffffff'})();";
 export const metadata:Metadata={
  title:{default:'VapMart | Marketplace',template:'%s | VapMart'},
  description:'Vapmart marketplace untuk brand dan produk pilihan.',
