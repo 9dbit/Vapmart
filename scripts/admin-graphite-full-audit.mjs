@@ -65,7 +65,7 @@ try{
   });
   const contrasts=[];
   for(const e of document.querySelectorAll('.vma27-workspace *,.vma27-access-page *')){
-   if(!(e instanceof HTMLElement)||!visible(e)||e.closest('[aria-hidden=true],[disabled],svg,.vm-article-cover,canvas')||e.matches('input,select,textarea,option')||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim().length>1))continue;
+   if(!(e instanceof HTMLElement)||!visible(e)||e.closest('[aria-hidden=true],[disabled],svg,.vm-article-cover,canvas,.vm-article-preview,.vwe-preview-frame')||e.matches('input,select,textarea,option')||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim().length>1))continue;
    let ancestors=[],n=e,unsafe=false;
    while(n){const s=getComputedStyle(n);if(s.backgroundImage!=='none'||Number(s.opacity)<.79){unsafe=true;break;}ancestors.unshift(s);n=n.parentElement;}
    if(unsafe)continue;
