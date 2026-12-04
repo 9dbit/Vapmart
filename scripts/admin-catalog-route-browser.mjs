@@ -82,6 +82,48 @@ try{
  await page.getByRole('status').filter({hasText:'Produk berhasil dipublikasikan.'}).first().waitFor();
  assert.equal((await detail(single.product.id)).product.is_active,true);
 
+ // An incomplete draft must stay private and show the exact reason instead of failing silently.
+ await page.goto(BASE+'/admin/products/'+incomplete.product.id);await ready();
+ await page.getByRole('button',{name:'Publikasikan',exact:true}).click();
+ await page.getByRole('alert').filter({hasText:'Produk belum bisa dipublikasikan.'}).waitFor();
+ await page.getByText('Masukkan harga jual lebih dari Rp0 untuk produk atau varian.',{exact:true}).waitFor();
+ assert.equal((await detail(incomplete.product.id)).product.is_active,false);
+
+ // Create a brand-new product through the actual editor, save it as a private draft,
+ // reload it, and publish through the same preflight and state-transition path.
+ await page.goto(BASE+'/admin/products/new');await ready();
+ const uiName=key+' UI-created';
+ await page.getByLabel('Nama produk',{exact:true}).fill(uiName);
+ await page.getByLabel('Slug',{exact:true}).fill(key+'-ui-created');
+ await page.getByLabel('SKU',{exact:true}).fill((key+'-ui-created').toUpperCase());
+ await page.getByLabel('Deskripsi',{exact:true}).fill('Aksesori meja yang dibuat melalui form dashboard untuk uji publikasi.');
+ const uiPhotos=[];
+ for(const color of ['#8310e8','#6d08c2','#8050bb']){
+  uiPhotos.push({name:'ui-product-'+uiPhotos.length+'.png',mimeType:'image/png',
+   buffer:await sharp({create:{width:120,height:120,channels:3,background:color}}).png().toBuffer()});
+ }
+ await page.getByLabel('Upload gambar utama dan pendukung',{exact:true}).setInputFiles(uiPhotos);
+ await page.waitForFunction(()=>document.querySelectorAll('.vc-photo img').length===3);
+ await page.getByLabel('Harga normal (Rp)',{exact:true}).fill('65000');
+ for(const [label,value] of [['Berat (gram)','100'],['Panjang (cm)','10'],['Lebar (cm)','8'],['Tinggi (cm)','3']])
+  await page.getByLabel(label,{exact:true}).fill(value);
+ await page.getByLabel('Stok Gudang Uji A',{exact:true}).fill('5');
+ await page.getByRole('button',{name:'Simpan draft',exact:true}).click();
+ await page.waitForURL(/\\/admin\\/products\\/[a-f0-9-]{36}$/);
+ const uiProductId=new URL(page.url()).pathname.split('/').at(-1);
+ let uiDraft=await detail(uiProductId);
+ assert.equal(uiDraft.product.is_active,false,'new product must be private immediately after save');
+ assert.equal(uiDraft.product.price_idr,65000);
+ assert.equal(uiDraft.stock.find(s=>s.product_id===uiProductId)?.on_hand,5);
+ await page.getByRole('button',{name:'Publikasikan',exact:true}).waitFor();
+ const uiPreview=page.waitForResponse(r=>r.url().endsWith('/products/bulk/preview'));
+ await page.getByRole('button',{name:'Publikasikan',exact:true}).click();
+ assert.equal((await uiPreview).status(),201);
+ await page.getByRole('status').filter({hasText:'Produk berhasil dipublikasikan.'}).first().waitFor();
+ uiDraft=await detail(uiProductId);
+ assert.equal(uiDraft.product.is_active,true,'new product must become public after explicit publish');
+
+
  // Bulk publish must publish valid items while leaving an incomplete draft private.
  await page.goto(BASE+'/admin/products');await ready();
  await page.getByLabel('Cari nama atau SKU').fill(key);
@@ -143,7 +185,7 @@ try{
  assert.deepEqual(routeFailures,[]);assert.deepEqual(runtimeErrors,[]);
  assert.ok(requests.some(r=>r.path.endsWith('/bulk/publish')&&r.status===201));
  await writeFile(OUT+'/report.json',JSON.stringify({pass:true,productionWrites:false,realNextProxy:true,realNestApi:true,
-  realPostgres:true,singlePublish:true,bulkPublish:true,incompleteDraftPreserved:true,typeChange:true,
+  realPostgres:true,singlePublish:true,singlePublishErrorExplained:true,newProductCreateAndPublish:true,bulkPublish:true,incompleteDraftPreserved:true,typeChange:true,
   savedVariantsPreserved:true,deletePopulatedCategory:true,defaultProtected:true,geometry,requests},null,2));
  console.log('ADMIN_CATALOG_ROUTE_BROWSER_PASS');
 }catch(error){
