@@ -24,6 +24,8 @@ test('website edits reject duplicated/missing blocks, hiding products, stale-ver
  assert.throws(()=>parseWebsiteConfig({...config,sections:config.sections.slice(1)}));
  assert.throws(()=>parseWebsiteConfig({...config,sections:config.sections.map(s=>({...s,id:'products'}))}));
  assert.throws(()=>parseWebsiteConfig({...config,sections:config.sections.map(s=>({...s,visible:s.id!=='products'}))}));
+ const hiddenCategories=parseWebsiteConfig({...config,sections:config.sections.map(s=>({...s,visible:s.id==='categories'?false:s.visible}))});
+ assert.equal(hiddenCategories.sections.find(s=>s.id==='categories')?.visible,true,'category navigation is a fixed visible home section');
  assert.throws(()=>parseWebsiteConfig({...config,sections:config.sections.map(s=>({...s,html:'<script>'}))}));
  assert.throws(()=>parseWebsiteConfig({...config,productsPerCategory:1}));
  assert.throws(()=>parseWebsiteConfig({...config,productsPerCategory:13}));
