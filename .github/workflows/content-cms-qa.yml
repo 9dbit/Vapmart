@@ -78,6 +78,7 @@ jobs:
           timeout --signal=TERM --kill-after=10s 120s node scripts/related-news-browser.mjs 2>&1 | tee artifacts/content-cms/related-browser.log
           timeout --signal=TERM --kill-after=10s 120s node scripts/news-performance-browser.mjs 2>&1 | tee artifacts/content-cms/performance-browser.log
           timeout --signal=TERM --kill-after=10s 120s node scripts/seo-studio-browser.mjs 2>&1 | tee artifacts/content-cms/seo-studio-browser.log
+          timeout --signal=TERM --kill-after=10s 120s node scripts/admin-theme-browser.mjs 2>&1 | tee artifacts/content-cms/admin-theme-browser.log
           git rev-parse HEAD > artifacts/content-cms/verified-source.txt
       - uses: actions/upload-artifact@v4
         if: always()
