@@ -2,6 +2,7 @@
 import {useEffect,useState,type ReactNode} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
+import {AdminThemeControl} from '@/components/admin-theme-control';
 import {AdminBrandLogo} from '@/components/admin-brand-logo';
 import '../app/admin-v27.css';
 import '../app/admin-visual-system.css';
@@ -79,6 +80,7 @@ export function AdminWorkspace({active,onNavigate,onLogout,email,children}:{
      <div className="vma27-topbar-title"><small>VAPMART / ADMIN</small><strong>{adminTitles[active]}</strong></div>
     </div>
     <div className="vma27-topbar-actions">
+     <AdminThemeControl/>
      <span className="vma27-secure-state"><span aria-hidden="true"/> Sesi terverifikasi</span>
      <span className="vma27-user-email" title={email||'Administrator'}>{email||'Administrator'}</span>
      <button type="button" className="vma27-signout" onClick={()=>void onLogout()}>Keluar</button>
