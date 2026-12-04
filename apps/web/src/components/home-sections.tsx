@@ -3,7 +3,7 @@ import type {ActiveBrand} from '@/lib/api';
 import type {HeroSlide} from '@/lib/hero-banners';
 import type {Product} from '@/lib/types';
 import type {PublicCategory,WebsiteConfig} from '@/lib/content-types';
-import {homeProductGroups} from '@/lib/home-products';
+import {homeCategoryTiles,homeProductGroups} from '@/lib/home-products';
 import {DataStatus} from './data-status';
 import {HeroCarousel} from './hero-carousel';
 import {ParallaxAmbient} from './parallax-ambient';
@@ -28,21 +28,21 @@ export interface HomeSectionsProps {
 
 export function HomeSections({config,products,categories,brands,heroResult,productError,brandError,categoryError,preview=false}:HomeSectionsProps){
   const groups=homeProductGroups(products,categories,config.categoryIds);
-  const categoryTiles=groups.flatMap(group=>group.category?[group.category]:[]);
+  const categoryTiles=homeCategoryTiles(categories);
   const id=(value:string)=>preview?'preview-'+value:value;
   const sections={
     hero:<>{heroResult.ok&&heroResult.items.length>0&&<div className="vm-hero-stage vm-trendora-hero">
       <ParallaxAmbient/><HeroCarousel slides={heroResult.items}/>
     </div>}{!heroResult.ok&&<DataStatus kind="banner" code={heroResult.error}/>}</>,
-    categories:categoryTiles.length>0?<section className="main-container vm-trendora-categories vm-live-categories" id={id('categories')} aria-labelledby={id('categories-title')}>
+    categories:<section className="main-container vm-trendora-categories vm-live-categories" id={id('categories')} aria-labelledby={id('categories-title')}>
       <div className="vm-home-section-head"><h2 id={id('categories-title')}>{config.categoriesTitle}</h2><Link href="/catalog">Semua kategori <Icon name="next"/></Link></div>
-      <div className="vm-trendora-category-grid">
+      {categoryTiles.length>0?<div className="vm-trendora-category-grid">
         {categoryTiles.map(category=><Link href={'/catalog?category='+encodeURIComponent(category.slug)} key={category.id} className="vm-trendora-category" aria-label={'Lihat produk '+category.name} title={category.name}>
           <span className="vm-trendora-category-image">{category.image_url?<img src={category.image_url} width={112} height={112} alt="" loading="lazy"/>:<Icon name="categories"/>}</span>
           <span className="vm-trendora-category-title">{category.name}</span>
         </Link>)}
-      </div>
-    </section>:null,
+      </div>:<p className="vm-home-category-notice" role="status">{categoryError?'Kategori belum dapat dimuat.':'Kategori akan segera ditampilkan.'}</p>}
+    </section>,
     products:<section className="main-container vm-home-products vm-collection" id={id('shop')} aria-labelledby={id('products-title')}>
       <div className="vm-home-section-head vm-home-products-head"><h2 id={id('products-title')}>{config.productsTitle}</h2><Link href="/catalog">Lihat semua <Icon name="next"/></Link></div>
       {productError?<DataStatus kind="produk" code={productError}/>:<>
@@ -66,6 +66,6 @@ export function HomeSections({config,products,categories,brands,heroResult,produ
     </section>,
   };
   return <div className="legacy-home vm-reference-home vm-trendora-home vm-storefront-restored vm-product-home" data-vapmart-ui="products-by-category" inert={preview||undefined}>
-    {config.sections.filter(section=>section.visible).map(section=><div className={'vm-home-section vm-home-section-'+section.id} data-home-section={section.id} key={section.id}>{sections[section.id]}</div>)}
+    {config.sections.filter(section=>section.visible||section.id==='categories').map(section=><div className={'vm-home-section vm-home-section-'+section.id} data-home-section={section.id} key={section.id}>{sections[section.id]}</div>)}
   </div>;
 }
