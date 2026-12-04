@@ -1,7 +1,7 @@
 name: Vapmart Website and News QA
 on:
   push:
-    branches: ['feat/storefront-news-editor-*']
+    branches: ['feat/storefront-news-editor-*','feat/cp56-seo-provider-editorial-*']
   pull_request:
     branches: [release/vapmart-stable]
 permissions:
