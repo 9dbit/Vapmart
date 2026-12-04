@@ -1,0 +1,73 @@
+name: Admin Graphite complete visual audit
+on:
+  push:
+    branches: [qa/admin-graphite-full-20261204]
+  pull_request:
+    branches: [release/vapmart-stable]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vapmart_test
+          POSTGRES_PASSWORD: disposable_visual_only
+          POSTGRES_DB: vapmart_cp39_visual
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U vapmart_test -d vapmart_cp39_visual"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgres://vapmart_test:disposable_visual_only@127.0.0.1:5432/vapmart_cp39_visual
+      CP39_LOCAL_TEST: '1'
+      CHECKOUT_ENABLED: 'false'
+      DIGITAL_COMMERCE_ENABLED: 'false'
+      PAYMENT_MODE: disabled
+      SHIPPING_RATE_LOOKUP_ENABLED: 'false'
+      SHIPPING_FEE_IDR: '15000'
+      BITESHIP_WEBHOOK_ENABLED: 'false'
+      API_INTERNAL_URL: http://127.0.0.1:4100
+      NEXT_PUBLIC_SUPABASE_URL: https://auth-fixture.example.invalid
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture_only_not_a_real_key
+      NEXT_TELEMETRY_DISABLED: '1'
+      VAPMART_NEWS_INDEXING_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build exact live application sources
+        run: |
+          npm ci --prefix apps/api --include=dev --no-audit --no-fund
+          npm ci --prefix apps/web --include=dev --no-audit --no-fund
+          npm run build --prefix apps/api
+          npm run migrate --prefix apps/api
+          npm run build --prefix apps/web
+      - name: Browser tooling
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.0
+          npx playwright install --with-deps chromium
+      - name: Audit all admin pages and responsive themes
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/admin-graphite-full
+          (cd apps/web && npm run start) > artifacts/admin-graphite-full/web.log 2>&1 &
+          WEB_PID=$!
+          trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:3000/admin >/dev/null && break
+            sleep 1
+          done
+          git rev-parse HEAD > artifacts/admin-graphite-full/audit-source.txt
+          timeout --signal=TERM --kill-after=10s 720s node scripts/admin-graphite-full-audit.mjs 2>&1 | tee artifacts/admin-graphite-full/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: admin-graphite-full-audit
+          path: artifacts/admin-graphite-full/
+          retention-days: 3
