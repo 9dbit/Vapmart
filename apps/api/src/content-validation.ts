@@ -51,7 +51,7 @@ export function parseWebsiteConfig(raw:unknown):WebsiteConfig {
  const sections=x.sections.map((value:unknown)=>{
   const s=V.record(value,['id','visible']);
   if(!homeSectionIds.includes(s.id)||typeof s.visible!=='boolean')throw new BadRequestException('Bagian beranda tidak valid.');
-  return {id:s.id as HomeSectionId,visible:s.visible as boolean};
+  return {id:s.id as HomeSectionId,visible:s.id==='categories'?true:s.visible as boolean};
  });
  if(new Set(sections.map(s=>s.id)).size!==homeSectionIds.length||!sections.find(s=>s.id==='products')?.visible)
   throw new BadRequestException('Bagian harus unik dan produk wajib ditampilkan.');
