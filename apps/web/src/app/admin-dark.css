@@ -283,3 +283,17 @@ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vma27-w
  color:var(--vma-accent);
 }
 }
+
+/* Invoice paper is a document surface, not a dashboard card. Scope by admin
+   route rather than workspace nesting so print/PDF remains legible on every route. */
+@media screen{
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vm-invoice{
+  background:#fff!important;color:#222!important;color-scheme:light;
+ }
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vm-invoice :is(h1,h2,h3,h4,p,th,td,strong,small){
+  color:#222!important;
+ }
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vm-invoice .vm-invoice-note{color:#666!important}
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vm-invoice a{color:#572498!important}
+ html[data-vapmart-theme-scope=admin][data-vapmart-color-mode=dark] body .vm-invoice :is(th,td){background:#fff!important;border-color:#eee!important}
+}
