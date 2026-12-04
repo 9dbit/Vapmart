@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {homeProductGroups} from '../src/lib/home-products';
+import {homeCategoryTiles,homeProductGroups} from '../src/lib/home-products';
 import type {Product} from '../src/lib/types';
 import type {PublicCategory} from '../src/lib/content-types';
 
@@ -11,6 +11,11 @@ const categories:PublicCategory[]=[
   {id:'hidden',slug:'hidden',name:'Hidden',parent_id:null,image_url:null,is_active:false},
 ];
 const product=(id:string,category:string,extra:Partial<Product>={}):Product=>({id,slug:id,name:id,description:'',category,is_active:true,price_idr:10000,stock_qty:1,image_url:null,...extra});
+
+test('default homepage category icons include every active top-level category even with an empty catalog',()=>{
+  assert.deepEqual(homeCategoryTiles(categories).map(category=>category.id),['home','accessories']);
+  assert.equal(homeCategoryTiles(categories)[0].image_url,null,'categories without uploaded art retain the default icon fallback');
+});
 
 test('home categories include descendant and multiple category memberships without duplicating a product within a section',()=>{
   const rows=[product('lamp','decor',{category_slugs:['decor','home']}),product('bag','accessories',{category_slugs:['accessories','home']})];
