@@ -12,16 +12,17 @@ const categories:PublicCategory[]=[
 ];
 const product=(id:string,category:string,extra:Partial<Product>={}):Product=>({id,slug:id,name:id,description:'',category,is_active:true,price_idr:10000,stock_qty:1,image_url:null,...extra});
 
-test('the five original category icons remain the homepage default when Accessories is the only empty database category',()=>{
+test('empty Accessories remains visible alongside the homepage defaults',()=>{
   const accessoriesOnly:PublicCategory[]=[{id:'accessories',name:'Accessories',slug:'accessories',parent_id:null,image_url:null,is_active:true,product_count:0}];
   const tiles=homeCategoryTiles(accessoriesOnly);
-  assert.deepEqual(tiles.map(tile=>tile.name),['Brand','Pod','Mod','Cartridge','Liquid']);
-  assert.deepEqual(tiles.map(tile=>tile.key),['legacy-brand','legacy-pod','legacy-mod','legacy-cartridge','legacy-e-juice']);
+  assert.deepEqual(tiles.map(tile=>tile.name),['Brand','Pod','Mod','Cartridge','Liquid','Accessories']);
+  assert.deepEqual(tiles.map(tile=>tile.key),['legacy-brand','legacy-pod','legacy-mod','legacy-cartridge','legacy-e-juice','accessories']);
   assert.deepEqual(tiles.map(tile=>tile.href),[
     '/brand-partner','/catalog?reference=pod#archive-gallery','/catalog?reference=mod#archive-gallery',
-    '/catalog?reference=cartridge#archive-gallery','/catalog?reference=e-juice#archive-gallery',
+    '/catalog?reference=cartridge#archive-gallery','/catalog?reference=e-juice#archive-gallery','/catalog?category=accessories',
   ]);
-  assert.ok(tiles.every(tile=>tile.source==='legacy'&&Boolean(tile.image)));
+  assert.ok(tiles.filter(tile=>tile.source==='legacy').every(tile=>Boolean(tile.image)));
+  assert.equal(tiles.at(-1)?.source,'live');
 });
 
 test('default icons survive category-service outages and real categories replace or extend their matching shortcuts',()=>{
@@ -34,11 +35,11 @@ test('default icons survive category-service outages and real categories replace
     {id:'child',name:'Pod Coils',slug:'pod-coils',parent_id:'pod',image_url:null,is_active:true},
   ];
   const tiles=homeCategoryTiles(live);
-  assert.deepEqual(tiles.map(tile=>tile.name),['Brand','Pod Devices','Mod','Cartridge','Liquid','Coils']);
+  assert.deepEqual(tiles.map(tile=>tile.name),['Brand','Pod Devices','Mod','Cartridge','Liquid','Coils','Accessories']);
   assert.equal(tiles[1].image,'/api/media/pod');
   assert.equal(tiles[1].href,'/catalog?category=pod');
   assert.equal(tiles[1].source,'live');
-  assert.equal(tiles.some(tile=>tile.name==='Accessories'),false,'empty system fallback is not a storefront shortcut');
+  assert.equal(tiles.some(tile=>tile.name==='Accessories'),true,'active Accessories is visible even without products');
   assert.equal(tiles.some(tile=>tile.name==='Inactive'||tile.name==='Pod Coils'),false);
 });
 

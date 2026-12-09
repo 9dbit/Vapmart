@@ -37,7 +37,7 @@ export function homeCategoryTiles(categories:PublicCategory[]):HomeCategoryTile[
     .map(category=>({key:category.id,name:category.name,image:category.image_url,
       href:'/catalog?category='+encodeURIComponent(category.slug),source:'live'}));
   const accessories=active.find(category=>category.slug==='accessories');
-  if(accessories&&Number(accessories.product_count??0)>0){
+  if(accessories){
     extras.push({key:accessories.id,name:accessories.name,image:accessories.image_url,
       href:'/catalog?category='+encodeURIComponent(accessories.slug),source:'live'});
   }
