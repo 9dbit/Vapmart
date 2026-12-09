@@ -57,7 +57,7 @@ html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-category-not
   html body .vm-product-home .vm-live-categories .vm-trendora-category{padding:3px 0 5px;gap:6px;min-height:0}
   html body .vm-product-home .vm-live-categories .vm-trendora-category-image{width:min(44px,100%)}
   html body .vm-product-home .vm-live-categories .vm-trendora-category-image>svg{width:22px;height:22px}
-  html body .vm-product-home .vm-live-categories .vm-trendora-category-title{font-size:10px;line-height:1.3;min-height:2.6em}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-title{font-size:clamp(8px,2.2cqw,10px);letter-spacing:-.025em;line-height:1.3;min-height:2.6em}
   html body .vm-product-home .vm-live-categories .vm-trendora-category-grid{gap:4px}
   html body .vm-product-home .vm-home-products{margin-top:20px;margin-bottom:24px}
   html body .vm-product-home .vm-home-products-head{margin-bottom:18px}
@@ -80,7 +80,7 @@ html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-category-not
   html body .vm-product-home .vm-live-categories .vm-trendora-category{padding:3px 0 5px;gap:6px;min-height:0}
   html body .vm-product-home .vm-live-categories .vm-trendora-category-image{width:min(44px,100%)}
   html body .vm-product-home .vm-live-categories .vm-trendora-category-image>svg{width:22px;height:22px}
-  html body .vm-product-home .vm-live-categories .vm-trendora-category-title{font-size:10px;line-height:1.3;min-height:2.6em}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-title{font-size:clamp(8px,2.2cqw,10px);letter-spacing:-.025em;line-height:1.3;min-height:2.6em}
   html body .vm-product-home .vm-live-categories .vm-trendora-category-grid{gap:4px}
   html body .vm-product-home .vm-collection .vm-product-card .product-copy h3{font-size:13px}
   html body .vm-product-home .vm-collection .vm-product-card .product-copy .vm-product-tile-price .vm-product-current-price{font-size:16px}
