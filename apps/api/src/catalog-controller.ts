@@ -17,6 +17,10 @@ export class CatalogAdminController{
  @Header('Cache-Control','private, no-store') @Get('store-profile') store(){return this.storeProfile.get();}
  @Header('Cache-Control','private, no-store') @Patch('store-profile') saveStore(@Req() r:AuthRequest,@Body() b:unknown){return this.storeProfile.save(r.user,b);}
  @Header('Cache-Control','private, no-store') @Post('orders/:id/confirm-payment') confirmPayment(@Req() r:AuthRequest,@Param('id') id:string,@Body() b:unknown){return this.orderManagement.confirmPayment(r.user,id,b);}
+ @Header('Cache-Control','private, no-store') @Get('content-review-settings') contentSettings(){return this.catalog.reviewSettings();}
+ @Header('Cache-Control','private, no-store') @Patch('content-review-settings') saveContentSettings(@Req() r:AuthRequest,@Body() b:unknown){return this.catalog.saveReviewSettings(r.user,b);}
+ @Header('Cache-Control','private, no-store') @Get('products/:id/content-review') contentReview(@Param('id') id:string){return this.catalog.contentReview(id);}
+ @Header('Cache-Control','private, no-store') @Post('products/:id/content-review') decideContent(@Req() r:AuthRequest,@Param('id') id:string,@Body() b:unknown){return this.catalog.decideContentReview(r.user,id,b);}
  @Header('Cache-Control','private, no-store') @Get('lookups') lookups(){return this.catalog.lookups();}
  @Header('Cache-Control','private, no-store') @Get('products') products(@Query() q:Record<string,unknown>){return this.catalog.list(q);}
  @Header('Cache-Control','private, no-store') @Post('products/bulk/preview') bulkPreview(@Req() r:AuthRequest,@Body() b:unknown){return this.catalog.bulkPreview(r.user,b);}

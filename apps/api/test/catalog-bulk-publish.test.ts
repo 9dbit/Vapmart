@@ -18,6 +18,7 @@ const makeProduct=(id:string,override:Record<string,unknown>={})=>({
 function store(products:Record<string,any>,warehouse=true){
  const logs:string[]=[];
  const query=async(sql:string,args:any[]=[]):Promise<{rows:any[]}>=>{
+  if(sql.includes('catalog_content_allowed'))return {rows:[{allowed:true}]};
   if(sql.includes('pg_advisory_xact_lock'))return {rows:[]};
   if(sql.includes('FROM product.products WHERE id=$1 AND parent_product_id IS NULL')){
    const row=products[args[0]];

@@ -1,3 +1,4 @@
+import {assertCatalogContent,reviewSettings,saveReviewSettings,contentReview,decideContentReview} from './catalog-content-review';
 import {BadRequestException,ConflictException,HttpException,Injectable,NotFoundException} from '@nestjs/common';
 import {createHash,randomUUID} from 'node:crypto';
 import type {PoolClient} from 'pg';
@@ -99,7 +100,7 @@ function assertFamilyGallery(product:Record<string,unknown>){
 }
 export async function assertPublishable(q:Reader,p:Record<string,any>){
  // Private drafts may retain unreviewed text; every publication checks the stored record.
- V.safeCatalogTerms(p.name,p.description,p.slug,p.sku,p.attributes??[],p.option_values??{});
+ await assertCatalogContent(q,p);
  const missing=publicationMissing(p).filter(s=>s!=='brand_id');
  if(p.fulfillment_owner_brand_id&&!(await q.query('SELECT 1 FROM product.brands WHERE id=$1 AND is_active',[p.fulfillment_owner_brand_id])).rows.length)missing.push('active_owner');
  if(p.brand_id&&!(await q.query('SELECT 1 FROM product.brands WHERE id=$1 AND is_active',[p.brand_id])).rows.length)missing.push('active_brand');
@@ -122,6 +123,10 @@ async function persist(client:PoolClient,actor:string,p:Record<string,any>,befor
 @Injectable()
 export class CatalogWorkspaceService{
  constructor(private readonly db:DatabaseService){}
+ reviewSettings(){return reviewSettings(this.db);}
+ saveReviewSettings(actor:Principal,raw:unknown){return saveReviewSettings(this.db,actor,raw);}
+ contentReview(id:string){return contentReview(this.db,id);}
+ decideContentReview(actor:Principal,id:string,raw:unknown){return decideContentReview(this.db,actor,id,raw);}
  async lookups(){
   const [categories,warehouses,brands]=await Promise.all([this.categories(),this.db.query('SELECT id,code,name,is_active,is_dispatch_enabled,is_system_hold FROM product.warehouses ORDER BY code'),this.db.query('SELECT id,name,is_active FROM product.brands ORDER BY name')]);
   return {categories:categories.items,warehouses:warehouses.rows,brands:brands.rows,limits:{attributes:3,variants:200,images:20},paymentEnabled:false};
@@ -165,7 +170,7 @@ export class CatalogWorkspaceService{
   const cats=await categoryIds(client,p);
   const root:Record<string,any>={name:V.text(p.name,'Nama produk',2,255),slug:V.slug(p.slug),sku:V.sku(p.sku),description:V.text(p.description??'','Deskripsi',0,20000),category:cats.slug,
    brand_id:p.brand_id?requireUuid(p.brand_id,'brand'):null,fulfillment_owner_brand_id:p.fulfillment_owner_brand_id?requireUuid(p.fulfillment_owner_brand_id,'pengelola'):null,...media(p),...V.priceFields(p),...dimensions(p),product_type:type,attributes:attrs,option_values:{}};
-  if(before?.is_active)V.safeCatalogTerms(root.name,root.description,root.slug,root.sku,attrs);
+  if(before?.is_active)await assertCatalogContent(client,{...before,...root});
   if(root.fulfillment_owner_brand_id&&!(await client.query('SELECT 1 FROM product.brands WHERE id=$1 AND is_active',[root.fulfillment_owner_brand_id])).rows.length)throw new BadRequestException('Pengelola partner tidak aktif');
   if(root.brand_id&&!(await client.query('SELECT 1 FROM product.brands WHERE id=$1',[root.brand_id])).rows.length)throw new BadRequestException('Brand tidak ditemukan');
   const mainStocks=V.stockInputs(x.warehouseStocks);
@@ -189,7 +194,7 @@ export class CatalogWorkspaceService{
     if(typeof v.enabled!=='boolean')throw new BadRequestException('Status varian diperlukan');
     const vp={...root,...V.priceFields(v),...dimensions(Object.fromEntries(['weight_grams','length_cm','width_cm','height_cm'].map(k=>[k,v[k]===null||v[k]===undefined||v[k]===''?root[k]:v[k]]))),...media({image_url:v.image_url||root.image_url,gallery_urls:v.gallery_urls??root.gallery_urls}),
      name:(root.name+' - '+Object.values(opt).join(' / ')).slice(0,255),slug:prev?.slug||root.slug.slice(0,72).replace(/-+$/,'')+'-v-'+randomUUID().slice(0,18),sku:V.sku(v.sku),product_type:'variation',attributes:[],option_values:opt};
-    if(saved.is_active&&v.enabled)V.safeCatalogTerms(vp.name,vp.sku,opt);
+    if(saved.is_active&&v.enabled)await assertCatalogContent(client,{...prev,...vp});
     const row=await persist(client,who,vp,prev,id!,v.enabled);
     await linkCategories(client,row.id,cats.ids);await stockSave(client,who,row.id,V.stockInputs(v.warehouseStocks));
     if(saved.is_active&&row.is_active)await assertPublishable(client,row);
@@ -215,7 +220,7 @@ export class CatalogWorkspaceService{
   });
  }
  private async verifyPublication(q:Reader,product:Record<string,any>,lockChildren=false){
-  V.safeCatalogTerms(product.name,product.description,product.slug,product.sku,product.attributes??[],product.option_values??{});
+  await assertCatalogContent(q,product);
   if(product.product_type==='variable'){
    const variants=(await q.query(
     'SELECT * FROM product.products WHERE parent_product_id=$1 AND is_active AND archived_at IS NULL'+(lockChildren?' FOR UPDATE':''),

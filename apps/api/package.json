@@ -23,6 +23,7 @@
     "sharp": "0.35.3"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@types/node": "22.15.30",
     "@types/pg": "8.15.4",
     "tsx": "4.20.2",

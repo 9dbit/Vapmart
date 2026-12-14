@@ -16,6 +16,7 @@ function repository(seed:any=null){
  const state={row:seed?structuredClone(seed):null as any,writes:[] as string[],calls:[] as string[]};
  const client={query:async(sql:string,values:any[]=[])=>{
   const s=sql.trim();state.calls.push(s);
+  if(s.includes('catalog_content_allowed'))return {rows:[{allowed:false}]};
   if(s.startsWith('SELECT pg_advisory_xact_lock'))return {rows:[]};
   if(s.startsWith('SELECT request_hash,response'))return {rows:[]};
   if(s.startsWith('SELECT id,slug,is_active FROM product.categories'))return {rows:[category]};
@@ -42,7 +43,7 @@ function repository(seed:any=null){
  return {state,db};
 }
 const payload=(product:any)=>({requestKey:randomUUID(),product,warehouseStocks:[],variants:[]});
-const restricted=(e:any)=>e?.getStatus?.()===400&&/Konten/.test(e.message);
+const restricted=(e:any)=>e?.getStatus?.()===409&&/Persetujuan konten/.test(e.message);
 
 test('private draft retains review-keyword text and zero price without publishing',async()=>{
  const {db,state}=repository();const result=await new CatalogWorkspaceService(db).save(actor,null,payload(input()));
@@ -58,9 +59,9 @@ test('private draft quick edit accepts unreviewed SKU while preserving draft sta
 
 test('private draft cannot bypass publication through any stored descriptive field',async()=>{
  for(const key of ['name','description','slug','sku','attributes','option_values']){
-  let queries=0;const reader={query:async()=>{queries++;throw Error('Publication guard must execute before database readiness checks');}};
+  let queries=0;const reader={query:async()=>{queries++;return {rows:[{allowed:false}]};}};
   const p:any={...input(),description:'Tas kain biasa',attributes:[],option_values:{},[key]:key==='attributes'?[{name:'note',values:['vape']}]:key==='option_values'?{note:'vape'}:'vape'};
-  await assert.rejects(()=>assertPublishable(reader,p),restricted);assert.equal(queries,0);
+  await assert.rejects(()=>assertPublishable(reader,p),restricted);assert.equal(queries,1);
  }
 });
 
@@ -82,9 +83,9 @@ test('legacy activation-only requests cannot publish restricted text saved by th
  assert.equal(state.row.is_active,false);assert.equal(state.writes.length,0);
 });
 
-test('ordinary accessory publication still accepts complete validated data',async()=>{
+test('approved accessory publication still accepts complete validated data',async()=>{
  const p={...input(),id:productId,description:'Tas kain untuk aksesori perjalanan.',price_idr:100000,image_url:'https://example.invalid/bag.png',gallery_urls:['https://example.invalid/side.webp','https://example.invalid/back.webp'],weight_grams:500,length_cm:20,width_cm:15,height_cm:10};
- const reader={query:async(sql:string)=>sql.includes('WITH RECURSIVE ancestors')?{rows:[{n:1,ok:true}]}:sql.includes('warehouse_stock')?{rows:[{exists:1}]}:Promise.reject(Error('Unexpected query'))};
+ const reader={query:async(sql:string)=>sql.includes('catalog_content_allowed')?{rows:[{allowed:true}]}:sql.includes('WITH RECURSIVE ancestors')?{rows:[{n:1,ok:true}]}:sql.includes('warehouse_stock')?{rows:[{exists:1}]}:Promise.reject(Error('Unexpected query'))};
  await assertPublishable(reader,p);
 });
 

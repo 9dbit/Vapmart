@@ -13,10 +13,10 @@ test('accepts SKU and allows null for previously seeded demonstration rows', () 
   assert.equal(cleanProduct({...good,sku:'HOME-001'}).sku,'HOME-001');
   assert.equal(cleanProduct({...good,sku:null}).sku,null);
 });
-test('rejects lowercase SKU and restricted SKU/slug identifiers', () => {
+test('rejects lowercase SKU while keeping review keywords in private drafts', () => {
   assert.throws(()=>cleanProduct({...good,sku:'home-001'}),/Invalid SKU/);
-  assert.throws(()=>cleanProduct({...good,slug:'vape-device'}),/cannot contain nicotine/);
-  assert.throws(()=>cleanProduct({...good,sku:'VAPE-001'}),/cannot contain nicotine/);
+  assert.equal(cleanProduct({...good,slug:'not-vape-accessory'}).is_active,false);
+  assert.equal(cleanProduct({...good,sku:'NOT-VAPE-001'}).is_active,false);
 });
 test('does not trust browser-submitted pricing fields', () => {
   assert.throws(() => cleanProduct({ ...good, browser_price: 1 }), /Unknown product field/);
@@ -27,8 +27,8 @@ test('does not accept negative integer money', () => {
 test('does not accept fractional stock', () => {
   assert.throws(() => cleanProduct({ ...good, stock_qty: 1.5 }), /Invalid stock_qty/);
 });
-test('does not permit nicotine products', () => {
-  assert.throws(() => cleanProduct({ ...good, name: 'Vape Nicotine Kit' }), /cannot contain nicotine/);
+test('draft parser preserves content for human review without publishing', () => {
+  assert.equal(cleanProduct({ ...good, description: 'Bukan produk nicotine' }).is_active,false);
 });
 test('does not permit arbitrary categories', () => {
   assert.throws(() => cleanProduct({ ...good, category: 'restricted' }), /Unsupported category/);
@@ -52,6 +52,6 @@ test('product patches accept valid publication state',()=>{
 test('product patches reject unsafe inactive toggles',()=>{
   assert.throws(()=>cleanProduct({is_active:'true'},true),/Invalid is_active/);
 });
-test('product patches do not accept nicotine edits',()=>{
-  assert.throws(()=>cleanProduct({description:'contains nicotine'},true),/cannot contain nicotine/);
+test('patch parser leaves content decisions to the versioned review gate',()=>{
+  assert.equal(cleanProduct({description:'Tidak mengandung nicotine'},true).description,'Tidak mengandung nicotine');
 });

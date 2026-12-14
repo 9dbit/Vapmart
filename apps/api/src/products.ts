@@ -1,4 +1,4 @@
-import {safeCatalogTerms} from './catalog-validation';
+import {assertCatalogContent} from './catalog-content-review';
 import {publicPrice} from './catalog-pricing';
 import {inventoryLock} from './warehouses';
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
@@ -43,7 +43,6 @@ export interface Product {
 }
 
 type Payload = Record<string, unknown>;
-const restricted = /\b(nicotine|nikotin|vape|vaping|rokok|tobacco|e-cig(?:arette)?|e-liquid)\b/i;
 function asObject(body: unknown): Payload {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw new BadRequestException('Expected a product object');
@@ -133,9 +132,6 @@ export function cleanProduct(body: unknown, partial = false): Partial<Product> {
     if (typeof input.is_active !== 'boolean') throw new BadRequestException('Invalid is_active');
     out.is_active = input.is_active;
   }
-  if ([out.name,out.description,out.slug,out.sku,out.category].some(v=>restricted.test(String(v||'')))) {
-    throw new BadRequestException('This catalog cannot contain nicotine or tobacco products');
-  }
   if (!partial) out.is_active ??= false;
   return out as Partial<Product>;
 }
@@ -206,7 +202,7 @@ export class ProductsService {
    const merged={...before,...patch};
    if(merged.is_active){
     // Activation-only legacy requests must validate text already saved in a private draft.
-    safeCatalogTerms(merged.name,merged.description,merged.slug,merged.sku,(merged as any).attributes??[],(merged as any).option_values??{});
+    await assertCatalogContent(client,merged);
     const missing=publicationMissing(merged as unknown as Record<string,unknown>);
     const brand=merged.brand_id?await client.query('SELECT 1 FROM product.brands WHERE id=$1 AND is_active',[merged.brand_id]):{rows:[]};
     if(merged.brand_id&&!brand.rows.length)missing.push('active_brand');

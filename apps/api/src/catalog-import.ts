@@ -85,7 +85,7 @@ export class CatalogImportService{
      categoryIds:before?.category_ids??[],brand_id:brand?.id||before?.brand_id||null,fulfillment_owner_brand_id:before?.fulfillment_owner_brand_id??null,product_type:row.type,attributes:row.type==='variable'?definitions:[],
      image_url:gallery?.[0]||before?.image_url||null,gallery_urls:gallery?gallery.slice(1):before?.gallery_urls??[],price_idr:price,sale_price_idr:mapping.salePrice?csvInteger(get(row.raw,'salePrice'),'Harga promo',true):before?.sale_price_idr==null?null:Number(before.sale_price_idr),sale_starts_at:mapping.saleStart?dt(get(row.raw,'saleStart')):before?.sale_starts_at??null,sale_ends_at:mapping.saleEnd?dt(get(row.raw,'saleEnd')):before?.sale_ends_at??null};
     for(const [field,key] of [['weight_grams','weight'],['length_cm','length'],['width_cm','width'],['height_cm','height']] as const)product[field]=get(row.raw,key)?csvMeasurement(get(row.raw,key),field):before?.[field]??null;
-    V.slug(product.slug);V.text(product.description,'Deskripsi',0,20000);V.priceFields(product);V.safeCatalogTerms(product.name,product.description,product.slug,product.sku,product.attributes);
+    V.slug(product.slug);V.text(product.description,'Deskripsi',0,20000);V.priceFields(product);
     const stocksFor=(r:typeof row,productId:string|null)=>{
      const values:Record<string,number>={},targets=new Set<string>();let specified=false;
      const add=(value:string,wid:string|null,field:string)=>{
@@ -117,7 +117,7 @@ export class CatalogImportService{
        price_idr:get(child.raw,'regularPrice')?csvInteger(get(child.raw,'regularPrice'),'Harga varian'):old?Number(old.price_idr):0,
        sale_price_idr:mapping.salePrice?csvInteger(get(child.raw,'salePrice'),'Harga promo varian',true):old?.sale_price_idr==null?null:Number(old.sale_price_idr),sale_starts_at:mapping.saleStart?dt(get(child.raw,'saleStart')):old?.sale_starts_at??null,sale_ends_at:mapping.saleEnd?dt(get(child.raw,'saleEnd')):old?.sale_ends_at??null,
        image_url:pics?.[0]||old?.image_url||product.image_url,gallery_urls:pics?pics.slice(1):old?.gallery_urls??product.gallery_urls,warehouseStocks:stocksFor(child,old?.id??null)};
-      if(!get(child.raw,'regularPrice')&&!old)warnings.push({row:child.row,field:'regularPrice',message:'Harga varian kosong: Draft Rp0. Lengkapi sebelum publish.'});V.priceFields(vp);V.safeCatalogTerms(vp.sku,normalized);
+      if(!get(child.raw,'regularPrice')&&!old)warnings.push({row:child.row,field:'regularPrice',message:'Harga varian kosong: Draft Rp0. Lengkapi sebelum publish.'});V.priceFields(vp);
       for(const [field,key] of [['weight_grams','weight'],['length_cm','length'],['width_cm','width'],['height_cm','height']] as const)vp[field]=get(child.raw,key)?csvMeasurement(get(child.raw,key),field):old?.[field]??product[field];
       const index=old?variants.findIndex(v=>v.id===old.id):-1;if(index>=0)variants[index]=vp;else variants.push(vp);
       refs.push({sourceId:child.sourceId,variantOptions:normalized,expectedId:old?.id??null});display.push({row:child.row,type:'variation',name:child.name,sku:vp.sku,action:old?'update':'create',stockSpecified:vp.warehouseStocks.length>0});

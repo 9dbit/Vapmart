@@ -1,5 +1,6 @@
 export type PublicationHint={text:string;anchor:string};
 const rules:{match:RegExp;anchor:string;text:string}[]=[
+ {match:/persetujuan konten|CONTENT_REVIEW_REQUIRED/i,anchor:'#catalog-content-review',text:'Buka Pemeriksaan konten dan minta persetujuan admin untuk isi produk yang tersimpan.'},
  {match:/\bsku\b/i,anchor:'#catalog-info',text:'Isi SKU unik pada produk atau setiap varian aktif.'},
  {match:/\b(description|deskripsi)\b/i,anchor:'#catalog-info',text:'Lengkapi deskripsi produk.'},
  {match:/\b(name|nama)\b/i,anchor:'#catalog-info',text:'Periksa nama produk.'},
