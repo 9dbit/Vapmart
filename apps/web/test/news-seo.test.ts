@@ -4,7 +4,7 @@ import type {Article,ArticleList} from '../src/lib/content-types';
 import {articleMetadata,articleStructuredData,collectNewsSitemap,listMetadata,newsArticleUrl,newsIndexingEnabled,newsListUrl,newsPageNumber,newsRobots,noIndex,renderNewsSitemap,safeJsonLd} from '../src/lib/news-seo';
 
 const date='2026-12-02T00:00:00.000Z';
-const published=(slug='panduan',overrides:Partial<Article>={}):Article=>({id:slug,title:'Panduan akun',slug,excerpt:'Informasi penggunaan akun pelanggan.',coverUrl:'/api/media/12345678-1234-1234-1234-123456789abc',coverAlt:'Sampul',blocks:[],status:'published',version:1,publishedAt:date,createdAt:date,updatedAt:date,...overrides});
+const published=(slug='panduan',overrides:Partial<Article>={}):Article=>({id:slug,title:'Panduan akun',slug,excerpt:'Informasi penggunaan akun pelanggan.',coverUrl:'/api/media/12345678-1234-1234-1234-123456789abc',coverAlt:'Sampul',blocks:[],status:'published',editorialEducation:true,seo:{title:'',description:'',noindex:false},version:1,publishedAt:date,createdAt:date,updatedAt:date,...overrides});
 const fixture=(rows:Article[])=>(async({page,pageSize}:{page:number;pageSize:number}):Promise<ArticleList>=>({items:rows.slice((page-1)*pageSize,page*pageSize),total:rows.length,page,pageSize,hasMore:page*pageSize<rows.length}));
 test('indexing requires literal true, never truthy values',()=>{
   for(const value of ['', 'false','TRUE','1','yes',' true','true '])assert.equal(newsIndexingEnabled(value),false);
@@ -13,7 +13,7 @@ test('indexing requires literal true, never truthy values',()=>{
 test('crawler policy defaults to disallow all and opt-in exposes only news and required resources',()=>{
   assert.deepEqual(newsRobots(false),{rules:{userAgent:'*',disallow:'/'}});
   const enabled=newsRobots(true);
-  assert.deepEqual(enabled.rules,{userAgent:'*',disallow:'/',allow:['/berita$','/berita?','/berita/','/sitemap.xml$','/_next/static/','/api/media/']});
+  assert.deepEqual(enabled.rules,{userAgent:'*',disallow:'/',allow:['/berita$','/berita?','/berita/','/sitemap.xml$','/_next/','/api/media/']});
   assert.equal(enabled.sitemap,'https://vapmart.id/sitemap.xml');
 });
 test('list metadata canonicalizes page 1, validates pagination and keeps empty pages noindex',()=>{
@@ -104,6 +104,21 @@ test('sitemap excludes opted-out published articles without breaking source pagi
  assert.deepEqual(await collectNewsSitemap(fixture([excluded])),[]);
  const rows=Array.from({length:51},(_,i)=>published('entry-'+i,{seo:{title:'',description:'',noindex:i<50}}));
  const entries=await collectNewsSitemap(fixture(rows));
- assert.deepEqual(entries.map(e=>e.url),[newsListUrl(),newsArticleUrl('entry-50')]);
+ assert.deepEqual(entries.map(e=>e.url),[newsArticleUrl('entry-50')]);
  await assert.rejects(collectNewsSitemap(fixture([excluded,excluded])));
+});
+
+test('unreviewed or opted-out articles remain excluded from metadata and sitemap',async()=>{
+ for(const item of [published('manual',{editorialEducation:false}),published('missing',{editorialEducation:undefined}),published('unspecified',{seo:undefined})]){
+  assert.deepEqual(articleMetadata(item,true).robots,noIndex);
+  assert.deepEqual(await collectNewsSitemap(fixture([item])),[]);
+ }
+});
+test('product crawl exceptions cannot expose the entire catalog or malformed paths',()=>{
+ const rules=newsRobots(false,['charger','../admin']).rules as {allow:string[];disallow:string};
+ assert.ok(rules.allow.includes('/product/charger$'));
+ assert.ok(rules.allow.includes('/product/charger?'));
+ assert.equal(rules.disallow,'/');
+ assert.ok(!rules.allow.includes('/product/'));
+ assert.ok(!rules.allow.some(p=>p.includes('admin')));
 });

@@ -1,0 +1,11 @@
+# Indexing general education and ordinary accessories
+
+The shared layout stays noindex. Only individually reviewed ordinary product pages and published education articles with indexing enabled opt in. No homepage, category, full catalog, account or checkout URL is submitted.
+
+The initial product set is Charger PD OG-06 and Pelindung Kabel. The review manifest in `apps/web/src/lib/product-seo.ts` binds each ID and slug to a SHA-256 snapshot of descriptive content, media, brand, attributes and every current variant. Price/stock changes do not invalidate it. Missing, inactive, replaced or edited content falls back to noindex and disappears from the sitemap. To add another ordinary product, review its full detail and variants and add its current content hash through a reviewed code change. This changes search exposure only, not catalog publication or admin approval.
+
+The existing SEO Studio education workflow validates neutral digital-literacy copy before publication and on edits. Articles must be published, carry its `editorialEducation` marker and explicitly have `seo.noindex=false`. Drafts, archived articles and articles opted out by an editor remain excluded. On 2026-12-16 the public article API returned zero published articles; no article was fabricated or published for indexing.
+
+`/sitemap.xml` now returns valid XML even when there are no eligible articles, combining current eligible products and articles. Invalid/unavailable sources return 503 with Retry-After rather than a partial sitemap. Only real update timestamps are used. Robots permits exact reviewed product URLs and required assets; metadata determines continuing eligibility. The sitemap's own X-Robots-Tag noindex keeps the XML document out of search results; it does not apply to the listed URLs.
+
+Validation: 22 SEO/related-news tests, TypeScript and production build. Post-deploy checks must confirm HTTP 200, canonical URL, index/follow, permitted crawl paths, sitemap membership, and no vape recommendations for the two reviewed pages. Submit https://vapmart.id/sitemap.xml in the verified vapmart.id domain property, then inspect/request indexing of those two URLs. Submission is not a guarantee of indexing.

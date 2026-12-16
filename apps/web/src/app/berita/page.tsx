@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type {Metadata} from 'next';
 import {cache} from 'react';
-import {listMetadata,newsPageNumber} from '@/lib/news-seo';
+import {listMetadata,newsPageNumber,isIndexableArticle} from '@/lib/news-seo';
 import {getArticles} from '@/lib/content-api';
 import type {ArticleList} from '@/lib/content-types';
 import {ArticlePlaceholder,articleDate} from '@/components/article-body';
@@ -14,7 +14,7 @@ const readPage=cache(async(page:number):Promise<ArticleList|null>=>{
 export async function generateMetadata({searchParams}:{searchParams:Promise<{page?:string}>}):Promise<Metadata>{
   const page=newsPageNumber((await searchParams).page);
   const data=await readPage(page);
-  return listMetadata(page,!!data?.items.length);
+  return listMetadata(page,!!data?.items.length&&data.items.every(isIndexableArticle));
 }
 
 export default async function NewsPage({searchParams}:{searchParams:Promise<{page?:string}>}){

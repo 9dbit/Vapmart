@@ -4,15 +4,16 @@ import type {Article,ArticleList} from './content-types';
 export const canonicalOrigin='https://vapmart.id';
 export const noIndex={index:false,follow:false} as const;
 
-// Fail closed. Public news is the only route family that may opt in.
+// Fail closed for news; reviewed ordinary product pages have a separate policy.
 // Keep this server-side; do not infer consent from NODE_ENV or the Host header.
 export function newsIndexingEnabled(value=process.env.VAPMART_NEWS_INDEXING_ENABLED):boolean{
   return value==='true';
 }
 
-export function newsRobots(enabled=newsIndexingEnabled()):MetadataRoute.Robots{
-  if(!enabled)return {rules:{userAgent:'*',disallow:'/'}};
-  return {rules:{userAgent:'*',allow:['/berita$','/berita?','/berita/','/sitemap.xml$','/_next/static/','/api/media/'],disallow:'/'},
+export function newsRobots(enabled=newsIndexingEnabled(),productSlugs:readonly string[]=[]):MetadataRoute.Robots{
+  if(!enabled&&!productSlugs.length)return {rules:{userAgent:'*',disallow:'/'}};
+  const products=productSlugs.filter(validNewsSlug).flatMap(slug=>['/product/'+slug+'$','/product/'+slug+'?']);
+  return {rules:{userAgent:'*',allow:[...(enabled?['/berita$','/berita?','/berita/']:[]),...products,'/sitemap.xml$','/_next/','/api/media/'],disallow:'/'},
     sitemap:canonicalOrigin+'/sitemap.xml'};
 }
 export function newsPageNumber(value:unknown):number{
@@ -48,6 +49,11 @@ export function listMetadata(page:number,hasArticles:boolean,enabled=newsIndexin
 export function articleSeoCopy(article:Pick<Article,'title'|'excerpt'|'seo'>){
   return {title:article.seo?.title.trim()||article.title,description:article.seo?.description.trim()||article.excerpt};
 }
+// Existing editorial workflow validates neutral digital-literacy content at
+// publication and on subsequent edits. Respect its explicit noindex choice.
+export function isIndexableArticle(article:Article):boolean{
+ return article.editorialEducation===true&&article.status==='published'&&validNewsSlug(article.slug)&&!!isoDate(article.publishedAt)&&article.seo?.noindex===false;
+}
 export function articleMetadata(article:Article|null,enabled=newsIndexingEnabled()):Metadata{
   if(!article||article.status!=='published'||!validNewsSlug(article.slug)||!isoDate(article.publishedAt)){
     return {title:'Artikel tidak ditemukan',robots:noIndex};
@@ -55,7 +61,7 @@ export function articleMetadata(article:Article|null,enabled=newsIndexingEnabled
   const url=newsArticleUrl(article.slug),image=coverImage(article.coverUrl);
   const {title,description}=articleSeoCopy(article);
   return {title,description,alternates:{canonical:url},
-    robots:enabled&&article.seo?.noindex!==true?{index:true,follow:true}:noIndex,
+    robots:enabled&&isIndexableArticle(article)?{index:true,follow:true}:noIndex,
     openGraph:{type:'article',siteName:'Vapmart',locale:'id_ID',url,title,description,
       publishedTime:isoDate(article.publishedAt),modifiedTime:isoDate(article.updatedAt),
       images:image?[{url:image,alt:article.coverAlt}]:[]},
@@ -91,11 +97,11 @@ export async function collectNewsSitemap(read:(query:{page:number;pageSize:numbe
         throw Error('Invalid or duplicate published article');
       }
       seen.add(article.slug);
-      if(article.seo?.noindex!==true)articles.set(article.slug,{url:newsArticleUrl(article.slug),lastModified:isoDate(article.updatedAt)||isoDate(article.publishedAt)});
+      if(isIndexableArticle(article))articles.set(article.slug,{url:newsArticleUrl(article.slug),lastModified:isoDate(article.updatedAt)||isoDate(article.publishedAt)});
     }
     if(!data.hasMore){
       if(seen.size!==expectedTotal)throw Error('Incomplete sitemap source');
-      return articles.size?[{url:newsListUrl()},...articles.values()]:[];
+      return articles.size?[...(articles.size===seen.size?[{url:newsListUrl()}]:[]),...articles.values()]:[];
     }
   }
   throw Error('Sitemap capacity exceeded');

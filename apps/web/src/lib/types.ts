@@ -1,6 +1,7 @@
 export interface Product {
   id: string;
   edit_version?: number;
+  updated_at?: string;
   slug: string;
   sku?: string | null;
   brand_id?: string | null;

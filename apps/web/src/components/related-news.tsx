@@ -1,3 +1,4 @@
+import {isIndexableArticle} from '@/lib/news-seo';
 import Link from 'next/link';
 import type {Article} from '@/lib/content-types';
 import {getArticles} from '@/lib/content-api';
@@ -8,7 +9,7 @@ export async function RelatedNews({article}:{article:Article}){
   if(article.relatedLimit===0)return null;
   try{
     const data=await getArticles({page:1,pageSize:24});
-    const {heading,items}=selectRelatedArticles(article,data.items,{limit:article.relatedLimit,editorialOnly:article.editorialEducation});
+    const {heading,items}=selectRelatedArticles(article,isIndexableArticle(article)?data.items.filter(isIndexableArticle):data.items,{limit:article.relatedLimit,editorialOnly:article.editorialEducation});
     if(!items.length)return null;
     return <section className="vm-related-news" aria-labelledby="vm-related-news-heading">
       <div className="vm-related-heading"><h2 id="vm-related-news-heading">{heading}</h2><Link href="/berita">Lihat semua berita</Link></div>

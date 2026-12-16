@@ -1,0 +1,23 @@
+name: Reviewed indexing checks
+on:
+  push:
+    branches: [release/vapmart-stable]
+    paths: ['apps/web/**', '.github/workflows/reviewed-indexing.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  indexing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix apps/api --include=dev --no-audit --no-fund
+      - run: npm ci --prefix apps/web --include=dev --no-audit --no-fund
+      - run: node --import ./apps/api/node_modules/tsx/dist/loader.mjs --test apps/web/test/news-seo.test.ts apps/web/test/product-seo.test.ts apps/web/test/related-news.test.ts
+      - run: npm run typecheck --prefix apps/web && npm run build --prefix apps/web
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'

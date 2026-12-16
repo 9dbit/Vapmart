@@ -28,17 +28,17 @@ if(indexing){
   assert.ok(robotsText.includes('Allow: /sitemap.xml$'));
   assert.ok(robotsText.includes('Sitemap: https://vapmart.id/sitemap.xml'));
 }else{
-  assert.equal(robotsText.includes('Sitemap:'),false);
-  assert.equal(robotsText.includes('Allow:'),false);
+  assert.ok(robotsText.includes('Sitemap: https://vapmart.id/sitemap.xml'));
+  assert.equal(robotsText.includes('Allow: /berita'),false);
 }
-assert.equal((await seoFetch('/sitemap.xml')).status,404,'empty or disabled sitemap is not advertised as a successful document');
+assert.equal((await seoFetch('/sitemap.xml')).status,200,'empty sitemap remains a valid XML document');
 const assertSitemapArticle=async(slug,visible)=>{
   const res=await seoFetch('/sitemap.xml');
-  if(!indexing||!visible){assert.equal(res.status,404);return;}
   assert.equal(res.status,200);
   assert.match(res.headers.get('content-type')||'',/application\/xml/);
   const xml=await res.text();
-  assert.ok(xml.includes('<loc>https://vapmart.id/berita/'+slug+'</loc>'));
+  // Manual CMS fixture has not passed the neutral education workflow.
+  assert.equal(xml.includes('<loc>https://vapmart.id/berita/'+slug+'</loc>'),false);
   for(const path of ['/admin','/checkout','/akun','/catalog','/product/'])assert.equal(xml.includes('https://vapmart.id'+path),false);
 };
 const call=async(path,body,method='POST',token='fixture-admin')=>{
@@ -169,7 +169,7 @@ try{
   await checkNewsArrival('news listing to article');
   assert.equal(await page.evaluate(()=>window.cmsInjected),undefined);assert.equal(await page.locator('main .vm-article-body script').count(),0);assert.equal(await page.locator('main .vm-article-body ul li').count(),3);
   assert.equal((await page.locator('link[rel=canonical]').getAttribute('href')),'https://vapmart.id/berita/'+slug);
-  await page.waitForFunction(expected=>{const meta=document.querySelector('meta[name="robots"]');return meta&&meta.content===expected;},indexing?'index, follow':'noindex, nofollow');
+  await page.waitForFunction(expected=>{const meta=document.querySelector('meta[name="robots"]');return meta&&meta.content===expected;},'noindex, nofollow');
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),'https://vapmart.id/berita/'+slug);
   assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'),'Judul SEO '+key);
   assert.equal(await page.locator('meta[name="description"]').getAttribute('content'),'Deskripsi SEO untuk pengujian lokal.');
