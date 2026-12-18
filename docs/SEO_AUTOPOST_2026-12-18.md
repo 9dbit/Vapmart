@@ -1,5 +1,7 @@
 # Artikel umum otomatis — 18 Desember 2026
 
+Pembaruan keputusan pemilik: sumber artikel aktif kini **dot melalui MCP**, tanpa API key AI. Lihat [DOT_ARTICLE_DELIVERY.md](DOT_ARTICLE_DELIVERY.md). Petunjuk API key di bawah hanya berlaku jika admin memilih kembali sumber Provider API.
+
 SEO Studio kini mendukung mode **Terbit otomatis — artikel umum**. Admin mengaktifkan mode sekali; artikel berikutnya yang memenuhi pemeriksaan editorial diterbitkan tanpa approval per artikel.
 
 ## Operasional

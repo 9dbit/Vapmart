@@ -10,9 +10,10 @@ import {requireUuid} from './warehouses';
 import {parseArticle} from './content-validation';
 import {editorialTopics,generateEditorialDraft,generationSlots,parseApproval,parseKeywordPlan,parseStudioSettings,studioWorkerEnabled,validateEditorialCopy,editorialBodyHash,nextAutomaticSlot,normalizedEditorialTitle} from './seo-studio-policy';
 import * as V from './catalog-validation';
+import {loadDotEdition,receiveDotEdition} from './seo-dot';
 
-const settingsQuery='SELECT auto_publish AS "autoPublish",auto_publish_by AS "autoPublishBy",next_generation_at AS "nextGenerationAt",enabled,articles_per_week AS "articlesPerWeek",target_words AS "targetWords",internal_links AS "internalLinks",auto_cover AS "autoCover",version,updated_at AS "updatedAt" FROM content.seo_studio_settings WHERE singleton=true';
-const jobColumns='auto_publish AS "autoPublish",recurring,id,topic_key AS "topicKey",topic_title AS "topicTitle",target_words AS "targetWords",internal_links AS "internalLinks",auto_cover AS "autoCover",generate_at AS "generateAt",status,article_id AS "articleId",publish_at AS "publishAt",published_at AS "publishedAt",approved_version AS "approvedVersion",error_code AS "errorCode",updated_at AS "updatedAt"';
+const settingsQuery='SELECT generation_source AS "generationSource",auto_publish AS "autoPublish",auto_publish_by AS "autoPublishBy",next_generation_at AS "nextGenerationAt",enabled,articles_per_week AS "articlesPerWeek",target_words AS "targetWords",internal_links AS "internalLinks",auto_cover AS "autoCover",version,updated_at AS "updatedAt" FROM content.seo_studio_settings WHERE singleton=true';
+const jobColumns='dot_date AS "dotDate",auto_publish AS "autoPublish",recurring,id,topic_key AS "topicKey",topic_title AS "topicTitle",target_words AS "targetWords",internal_links AS "internalLinks",auto_cover AS "autoCover",generate_at AS "generateAt",status,article_id AS "articleId",publish_at AS "publishAt",published_at AS "publishedAt",approved_version AS "approvedVersion",error_code AS "errorCode",updated_at AS "updatedAt"';
 
 @Injectable()
 export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
@@ -45,7 +46,7 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    const automatic=input.autoPublish??before.autoPublish;
    const activation=automatic&&(!before.autoPublish||!before.enabled&&input.enabled);
    const nextAt=activation?new Date().toISOString():input.articlesPerWeek!==before.articlesPerWeek?nextAutomaticSlot(input.articlesPerWeek):before.nextGenerationAt;
-   await c.query('UPDATE content.seo_studio_settings SET enabled=$1,articles_per_week=$2,target_words=coalesce($4,target_words),internal_links=coalesce($5,internal_links),auto_cover=coalesce($6,auto_cover),auto_publish=$7,auto_publish_by=$8,next_generation_at=$9,version=version+1,updated_by=$3,updated_at=now() WHERE singleton=true',[input.enabled,input.articlesPerWeek,who,input.targetWords??null,input.internalLinks??null,input.autoCover??null,automatic,automatic?who:null,nextAt]);
+   await c.query('UPDATE content.seo_studio_settings SET enabled=$1,articles_per_week=$2,target_words=coalesce($4,target_words),internal_links=coalesce($5,internal_links),auto_cover=coalesce($6,auto_cover),auto_publish=$7,auto_publish_by=$8,next_generation_at=$9,generation_source=$10,version=version+1,updated_by=$3,updated_at=now() WHERE singleton=true',[input.enabled,input.articlesPerWeek,who,input.targetWords??null,input.internalLinks??null,input.autoCover??null,automatic,automatic?who:null,nextAt,input.generationSource??before.generationSource]);
    const after=(await c.query(settingsQuery)).rows[0];
    await c.query('INSERT INTO content.seo_studio_settings_audit(actor_id,before_data,after_data) VALUES($1,$2::jsonb,$3::jsonb)',[who,JSON.stringify(before),JSON.stringify(after)]);
   });
@@ -153,6 +154,7 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
  private async generateOne(){
   const claimed=await this.db.transaction(async c=>{
    const s=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];if(!s?.enabled)return null;
+   if(s.generationSource==='dot_mcp')return null;
    const provider=await this.provider.runtime(c);if(!provider)return null;
    const claimedThisWeek=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_attempts WHERE date_trunc('week',started_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',now() AT TIME ZONE 'Asia/Jakarta')")).rows[0].n;
    if(claimedThisWeek>=s.articlesPerWeek)return null;
@@ -232,6 +234,10 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
   this.busy=true;
   try{
    await this.db.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='GENERATION_INTERRUPTED',updated_at=now() WHERE status='generating' AND claimed_at<now()-interval '10 minutes'");
+   const settings=(await this.db.query(settingsQuery)).rows[0];
+   if(settings?.enabled&&settings.autoPublish&&settings.generationSource==='dot_mcp'){
+    try{const edition=await loadDotEdition();if(edition)await receiveDotEdition(this.db,{version:1,...edition});}catch{this.logger.warn('DOT_DELIVERY_INVALID');}
+   }
    await this.publishOne();
    await this.generateOne();
   }finally{this.busy=false;}

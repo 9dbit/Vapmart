@@ -30,6 +30,7 @@ test('automatic publishing: migrations, missing key, recurring queue, daily limi
  process.env.VAPMART_SEO_STUDIO_WORKER_ENABLED='true';
  try{
   for(const name of (await readdir('sql')).filter(n=>n.endsWith('.sql')).sort())await pg.exec(await readFile('sql/'+name,'utf8'));
+  await pg.exec("UPDATE content.seo_studio_settings SET generation_source='api'");
   const actor={id:'40000000-0000-4000-8000-000000000001',emailVerified:true,email:null};
   await pg.query("INSERT INTO public.staff_roles(user_id,role,is_active) VALUES($1,'admin',true)",[actor.id]);
   let ready=false,calls=0,mode='valid';

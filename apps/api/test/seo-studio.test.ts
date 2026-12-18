@@ -16,7 +16,7 @@ test('SEO Studio worker requires explicit activation, topics are distinct, and W
 });
 
 test('SEO Studio validates strict settings and bounded future approval',()=>{
- assert.deepEqual(parseStudioSettings({enabled:false,articlesPerWeek:3,expectedVersion:1}),{autoPublish:undefined,enabled:false,articlesPerWeek:3,targetWords:undefined,internalLinks:undefined,autoCover:undefined,expectedVersion:1});
+ assert.deepEqual(parseStudioSettings({enabled:false,articlesPerWeek:3,expectedVersion:1}),{generationSource:undefined,autoPublish:undefined,enabled:false,articlesPerWeek:3,targetWords:undefined,internalLinks:undefined,autoCover:undefined,expectedVersion:1});
  assert.throws(()=>parseStudioSettings({enabled:true,articlesPerWeek:99,expectedVersion:1}));
  assert.throws(()=>parseStudioSettings({enabled:true,articlesPerWeek:3,expectedVersion:1,mode:'auto'}));
  assert.equal(parseApproval({expectedVersion:1,publishAt:'2026-12-03T02:00:00Z'},now).publishAt,'2026-12-03T02:00:00.000Z');

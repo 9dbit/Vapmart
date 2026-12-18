@@ -38,12 +38,13 @@ export function parseKeywordPlan(raw:unknown){
  });
 }
 export function parseStudioSettings(raw:unknown){
- const x=V.record(raw,['enabled','articlesPerWeek','targetWords','internalLinks','autoCover','autoPublish','expectedVersion']);
+ const x=V.record(raw,['enabled','articlesPerWeek','targetWords','internalLinks','autoCover','autoPublish','generationSource','expectedVersion']);
  if(typeof x.enabled!=='boolean'||!modes.includes(x.articlesPerWeek))throw new BadRequestException('Konfigurasi SEO Studio tidak valid.');
  if(x.targetWords!==undefined&&!wordTargets.includes(x.targetWords))throw new BadRequestException('Target kata tidak valid.');
  if(x.autoPublish!==undefined&&typeof x.autoPublish!=='boolean')throw new BadRequestException('Mode publikasi tidak valid.');
  if(x.autoCover!==undefined&&typeof x.autoCover!=='boolean')throw new BadRequestException('Konfigurasi cover tidak valid.');
- return {autoPublish:x.autoPublish as boolean|undefined,enabled:x.enabled as boolean,articlesPerWeek:x.articlesPerWeek as number,targetWords:x.targetWords as number|undefined,internalLinks:x.internalLinks===undefined?undefined:V.integer(x.internalLinks,'Jumlah internal link',0,5),autoCover:x.autoCover as boolean|undefined,expectedVersion:V.version(x.expectedVersion)};
+ if(x.generationSource!==undefined&&!['api','dot_mcp'].includes(x.generationSource))throw new BadRequestException('Sumber artikel tidak valid.');
+ return {generationSource:x.generationSource as 'api'|'dot_mcp'|undefined,autoPublish:x.autoPublish as boolean|undefined,enabled:x.enabled as boolean,articlesPerWeek:x.articlesPerWeek as number,targetWords:x.targetWords as number|undefined,internalLinks:x.internalLinks===undefined?undefined:V.integer(x.internalLinks,'Jumlah internal link',0,5),autoCover:x.autoCover as boolean|undefined,expectedVersion:V.version(x.expectedVersion)};
 }
 export function parseApproval(raw:unknown,now=Date.now()){
  const x=V.record(raw,['expectedVersion','publishAt']);

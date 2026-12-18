@@ -25,6 +25,7 @@ test('SEO Studio private calendar, AI draft and exact-version auto-publication o
  const coverBytes=await sharp({create:{width:160,height:100,channels:3,background:'#8310e8'}}).webp().toBuffer();
  let providerCalls=0,imageCalls=0;
  try{
+  await db.query("UPDATE content.seo_studio_settings SET generation_source='api'");
   assert.equal((await call(base,'GET',undefined,'')).status,401);
   assert.equal((await call(base,'GET',undefined,'fixture-buyer')).status,403);
   assert.equal((await call('/v1/content/seo-studio','GET',undefined,'')).status,404);
