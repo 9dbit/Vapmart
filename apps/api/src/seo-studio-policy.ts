@@ -6,6 +6,11 @@ import * as V from './catalog-validation';
 import {providerBase,type SeoProviderConfig} from './seo-provider';
 
 export const editorialTopics=[
+ {key:'meja-kerja-digital',title:'Menata meja kerja digital dengan gadget sehari-hari'},
+ {key:'gadget-sehari-hari',title:'Memahami fitur gadget untuk kebutuhan sehari-hari'},
+ {key:'koneksi-perangkat',title:'Memahami konektivitas antarperangkat digital'},
+ {key:'rutinitas-digital',title:'Menyusun kebiasaan digital yang praktis'},
+ {key:'aksesibilitas-gadget',title:'Memanfaatkan fitur aksesibilitas perangkat'},
  {key:'kata-sandi-unik',title:'Membuat kata sandi unik dan mudah dikelola'},
  {key:'kenali-phishing',title:'Mengenali tanda pesan phishing'},
  {key:'privasi-akun',title:'Memeriksa pengaturan privasi akun digital'},
@@ -29,7 +34,7 @@ export function parseKeywordPlan(raw:unknown){
  const seen=new Set<string>();
  return x.keywords.map((value:unknown)=>{
   const title=V.text(value,'Keyword',3,120).normalize('NFKC').replace(/\s+/g,' ').trim();
-  if(/[^\p{L}\p{N} .,'()-]/u.test(title)||prohibitedTopic.test(title)||!/(kata sandi|password|phishing|privasi|keamanan digital|cadangan data|backup data|wifi|wi-fi|perangkat lunak|file digital|arsip digital|izin aplikasi|layar perangkat|literasi digital|keamanan akun|autentikasi|aksesibilitas|pengelolaan data|jejak digital|keamanan internet|data pribadi|komputer|penipuan online|kebiasaan digital)/i.test(title))
+  if(/[^\p{L}\p{N} .,'()-]/u.test(title)||prohibitedTopic.test(title)||!/(kata sandi|password|phishing|privasi|keamanan digital|cadangan data|backup data|wifi|wi-fi|perangkat lunak|file digital|arsip digital|izin aplikasi|layar perangkat|literasi digital|keamanan akun|autentikasi|aksesibilitas|pengelolaan data|jejak digital|keamanan internet|data pribadi|komputer|penipuan online|kebiasaan digital|gadget|teknologi|konektivitas|perangkat digital|meja kerja digital)/i.test(title))
    throw new BadRequestException('Gunakan keyword edukasi digital nonpromosi, misalnya privasi akun, keamanan internet, atau cadangan data.');
   const normalized=title.toLowerCase();if(seen.has(normalized))throw new BadRequestException('Keyword dalam batch tidak boleh berulang.');seen.add(normalized);
   const slug=normalized.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,75).replace(/-$/,'');
@@ -38,7 +43,7 @@ export function parseKeywordPlan(raw:unknown){
  });
 }
 export function parseStudioSettings(raw:unknown){
- const x=V.record(raw,['enabled','articlesPerWeek','targetWords','internalLinks','autoCover','autoPublish','generationSource','expectedVersion','quotaMode','apiProvider','dotBrief','dotBriefPublic']);
+ const x=V.record(raw,['enabled','articlesPerWeek','targetWords','internalLinks','autoCover','autoPublish','generationSource','expectedVersion','quotaMode','apiProvider','dotBrief','dotBriefPublic','dotCoverRequired']);
  if(typeof x.enabled!=='boolean'||!modes.includes(x.articlesPerWeek))throw new BadRequestException('Konfigurasi SEO Studio tidak valid.');
  if(x.targetWords!==undefined&&!wordTargets.includes(x.targetWords))throw new BadRequestException('Target kata tidak valid.');
  if(x.autoPublish!==undefined&&typeof x.autoPublish!=='boolean')throw new BadRequestException('Mode publikasi tidak valid.');
@@ -47,8 +52,9 @@ export function parseStudioSettings(raw:unknown){
  if(x.quotaMode!==undefined&&!['shared','per_channel'].includes(x.quotaMode))throw new BadRequestException('Pilihan kuota tidak valid.');
  if(x.apiProvider!==undefined&&!['openai','deepseek','qwen'].includes(x.apiProvider))throw new BadRequestException('Provider API tidak valid.');
  if(x.dotBrief!==undefined&&(typeof x.dotBrief!=='string'||x.dotBrief.length>3000))throw new BadRequestException('Brief dot maksimal 3.000 karakter.');
+ if(x.dotCoverRequired!==undefined&&typeof x.dotCoverRequired!=='boolean')throw new BadRequestException('Pilihan cover dot tidak valid.');
  if(x.dotBriefPublic!==undefined&&typeof x.dotBriefPublic!=='boolean')throw new BadRequestException('Pilihan berbagi brief tidak valid.');
- return {...(x.quotaMode!==undefined?{quotaMode:x.quotaMode as 'shared'|'per_channel'}:{}),...(x.apiProvider!==undefined?{apiProvider:x.apiProvider as 'openai'|'deepseek'|'qwen'}:{}),...(x.dotBrief!==undefined?{dotBrief:x.dotBrief as string}:{}),...(x.dotBriefPublic!==undefined?{dotBriefPublic:x.dotBriefPublic as boolean}:{}),generationSource:x.generationSource as 'api'|'dot_mcp'|'hybrid'|undefined,autoPublish:x.autoPublish as boolean|undefined,enabled:x.enabled as boolean,articlesPerWeek:x.articlesPerWeek as number,targetWords:x.targetWords as number|undefined,internalLinks:x.internalLinks===undefined?undefined:V.integer(x.internalLinks,'Jumlah internal link',0,5),autoCover:x.autoCover as boolean|undefined,expectedVersion:V.version(x.expectedVersion)};
+ return {...(x.dotCoverRequired!==undefined?{dotCoverRequired:x.dotCoverRequired as boolean}:{}),...(x.quotaMode!==undefined?{quotaMode:x.quotaMode as 'shared'|'per_channel'}:{}),...(x.apiProvider!==undefined?{apiProvider:x.apiProvider as 'openai'|'deepseek'|'qwen'}:{}),...(x.dotBrief!==undefined?{dotBrief:x.dotBrief as string}:{}),...(x.dotBriefPublic!==undefined?{dotBriefPublic:x.dotBriefPublic as boolean}:{}),generationSource:x.generationSource as 'api'|'dot_mcp'|'hybrid'|undefined,autoPublish:x.autoPublish as boolean|undefined,enabled:x.enabled as boolean,articlesPerWeek:x.articlesPerWeek as number,targetWords:x.targetWords as number|undefined,internalLinks:x.internalLinks===undefined?undefined:V.integer(x.internalLinks,'Jumlah internal link',0,5),autoCover:x.autoCover as boolean|undefined,expectedVersion:V.version(x.expectedVersion)};
 }
 export function parseApproval(raw:unknown,now=Date.now()){
  const x=V.record(raw,['expectedVersion','publishAt']);

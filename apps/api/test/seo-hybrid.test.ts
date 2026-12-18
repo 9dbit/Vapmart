@@ -19,12 +19,12 @@ const seed=async()=>{
  const save=async(extra:any)=>service.save(actor,{enabled:true,autoPublish:true,articlesPerWeek:7,targetWords:800,internalLinks:3,expectedVersion:(await service.overview()).settings.version,...extra});
  return {pg,db,provider,service,rows,save};
 };
-const edition=async()=>({...JSON.parse(await readFile('resources/dot-articles/2026-12-18.json','utf8')),date:dotDay()});
+const edition=async()=>{const {cover,...x}=JSON.parse(await readFile('resources/dot-articles/2026-12-18.json','utf8'));return {...x,date:dotDay()};};
 
 test('profile migration preserves the legacy credential and keeps API inactive',async()=>{
  const pg=new PGlite(),key=sealProviderKey('fixture-legacy-not-real',Buffer.from('ab'.repeat(32),'hex'));
  try{
-  for(const name of (await readdir('sql')).filter(n=>n.endsWith('.sql')&&!n.startsWith('046')).sort())await pg.exec(await readFile('sql/'+name,'utf8'));
+  for(const name of (await readdir('sql')).filter(n=>n.endsWith('.sql')&&n<'046').sort())await pg.exec(await readFile('sql/'+name,'utf8'));
   await pg.query("UPDATE content.seo_provider_settings SET provider='deepseek',model='deepseek-fixture',encrypted_key=$1,version=10,verified_version=10",[key]);
   await pg.exec(await readFile('sql/046_seo_hybrid_profiles.sql','utf8'));
   const profiles=(await pg.query('SELECT * FROM content.seo_provider_profiles ORDER BY provider')).rows as any[];

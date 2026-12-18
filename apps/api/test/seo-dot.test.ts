@@ -6,7 +6,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {dotDay,dotEdition,receiveDotEdition} from '../src/seo-dot';
 import {SeoStudioService} from '../src/seo-studio';
 import {parseGeneratedDraft,parseStudioSettings} from '../src/seo-studio-policy';
-const fixture=async()=>JSON.parse(await readFile('resources/dot-articles/2026-12-18.json','utf8'));
+const fixture=async()=>{const {cover,...x}=JSON.parse(await readFile('resources/dot-articles/2026-12-18.json','utf8'));return x;};
 
 test('dot envelope accepts only current WIB day, known topic, and bounded editorial content',async()=>{
  const edition=await fixture(),now=Date.parse('2026-12-18T12:00:00Z');

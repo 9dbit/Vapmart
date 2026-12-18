@@ -17,7 +17,7 @@ jobs:
           node-version: '22'
       - run: npm ci --prefix apps/api --include=dev --no-audit --no-fund
       - run: npm ci --prefix apps/web --include=dev --no-audit --no-fund
-      - run: node --import tsx --test test/seo-studio.test.ts test/seo-autopublish.test.ts test/seo-provider.test.ts test/seo-dot.test.ts test/seo-hybrid.test.ts
+      - run: node --import tsx --test test/seo-studio.test.ts test/seo-autopublish.test.ts test/seo-provider.test.ts test/seo-dot.test.ts test/seo-hybrid.test.ts test/seo-dot-cover.test.ts
         working-directory: apps/api
       - run: npm run build --prefix apps/api
       - run: node --import ./apps/api/node_modules/tsx/dist/loader.mjs --test apps/web/test/news-seo.test.ts apps/web/test/product-seo.test.ts apps/web/test/related-news.test.ts
