@@ -35,7 +35,7 @@ test('automatic publishing: migrations, missing key, recurring queue, daily limi
   await pg.query("INSERT INTO public.staff_roles(user_id,role,is_active) VALUES($1,'admin',true)",[actor.id]);
   let ready=false,calls=0,mode='valid';
   const db={configured:true,query:(sql:string,args?:any[])=>pg.query(sql,args),transaction:(fn:any)=>pg.transaction(fn)};
-  const provider={summary:async()=>({verified:ready}),runtime:async()=>ready?{provider:'openai',model:'gpt-fixture',apiKey:'fixture-key-not-real',version:1}:null};
+  const provider={profiles:async()=>[],summary:async()=>({verified:ready}),runtime:async()=>ready?{provider:'openai',model:'gpt-fixture',apiKey:'fixture-key-not-real',version:1}:null};
   const images={summary:async()=>({verified:false}),runtime:async()=>null};
   const service=new SeoStudioService(db as any,provider as any,images as any);
   const save=async(autoPublish:boolean,enabled=true)=>service.save(actor as any,{autoPublish,enabled,articlesPerWeek:7,targetWords:800,internalLinks:3,autoCover:false,expectedVersion:(await service.overview()).settings.version});

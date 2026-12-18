@@ -11,9 +11,10 @@ import {parseArticle} from './content-validation';
 import {editorialTopics,generateEditorialDraft,generationSlots,parseApproval,parseKeywordPlan,parseStudioSettings,studioWorkerEnabled,validateEditorialCopy,editorialBodyHash,nextAutomaticSlot,normalizedEditorialTitle} from './seo-studio-policy';
 import * as V from './catalog-validation';
 import {loadDotEdition,receiveDotEdition} from './seo-dot';
+import {channelAllowed,quotaScope} from './seo-routing';
 
-const settingsQuery='SELECT generation_source AS "generationSource",auto_publish AS "autoPublish",auto_publish_by AS "autoPublishBy",next_generation_at AS "nextGenerationAt",enabled,articles_per_week AS "articlesPerWeek",target_words AS "targetWords",internal_links AS "internalLinks",auto_cover AS "autoCover",version,updated_at AS "updatedAt" FROM content.seo_studio_settings WHERE singleton=true';
-const jobColumns='dot_date AS "dotDate",auto_publish AS "autoPublish",recurring,id,topic_key AS "topicKey",topic_title AS "topicTitle",target_words AS "targetWords",internal_links AS "internalLinks",auto_cover AS "autoCover",generate_at AS "generateAt",status,article_id AS "articleId",publish_at AS "publishAt",published_at AS "publishedAt",approved_version AS "approvedVersion",error_code AS "errorCode",updated_at AS "updatedAt"';
+const settingsQuery='SELECT (SELECT CASE WHEN provider=\'unconfigured\' THEN \'openai\' ELSE provider END FROM content.seo_provider_settings WHERE singleton=true) AS "apiProvider",quota_mode AS "quotaMode",dot_brief AS "dotBrief",dot_brief_public AS "dotBriefPublic",dot_brief_version AS "dotBriefVersion",next_api_generation_at AS "nextApiGenerationAt",generation_source AS "generationSource",auto_publish AS "autoPublish",auto_publish_by AS "autoPublishBy",next_generation_at AS "nextGenerationAt",enabled,articles_per_week AS "articlesPerWeek",target_words AS "targetWords",internal_links AS "internalLinks",auto_cover AS "autoCover",version,updated_at AS "updatedAt" FROM content.seo_studio_settings WHERE singleton=true';
+const jobColumns='generation_channel AS "generationChannel",provider_id AS "providerId",dot_date AS "dotDate",auto_publish AS "autoPublish",recurring,id,topic_key AS "topicKey",topic_title AS "topicTitle",target_words AS "targetWords",internal_links AS "internalLinks",auto_cover AS "autoCover",generate_at AS "generateAt",status,article_id AS "articleId",publish_at AS "publishAt",published_at AS "publishedAt",approved_version AS "approvedVersion",error_code AS "errorCode",updated_at AS "updatedAt"';
 
 @Injectable()
 export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
@@ -36,7 +37,7 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    coalesce(r.reviewed_version=a.version,false) AS reviewed,r.reviewed_at AS "reviewedAt"
    FROM content.articles a LEFT JOIN content.seo_indexing_review r ON r.article_id=a.id
    WHERE a.editorial_education=true AND a.status='published' ORDER BY a.published_at DESC,a.id LIMIT 100`)).rows.map(a=>({...a,url:'https://vapmart.id/berita/'+a.slug}));
-  return {settings,workerEnabled:studioWorkerEnabled(),providerConfigured:provider.verified,provider,imageProvider,indexing,mode:settings.autoPublish?'automatic':'review',jobs,availableTopics:editorialTopics.length};
+  return {settings,workerEnabled:studioWorkerEnabled(),providerConfigured:provider.verified,provider,providers:await this.provider.profiles(),imageProvider,indexing,mode:settings.autoPublish?'automatic':'review',jobs,availableTopics:editorialTopics.length};
  }
  async save(actor:Principal,raw:unknown){
   const who=requireActor(actor),input=parseStudioSettings(raw);
@@ -46,7 +47,9 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    const automatic=input.autoPublish??before.autoPublish;
    const activation=automatic&&(!before.autoPublish||!before.enabled&&input.enabled);
    const nextAt=activation?new Date().toISOString():input.articlesPerWeek!==before.articlesPerWeek?nextAutomaticSlot(input.articlesPerWeek):before.nextGenerationAt;
-   await c.query('UPDATE content.seo_studio_settings SET enabled=$1,articles_per_week=$2,target_words=coalesce($4,target_words),internal_links=coalesce($5,internal_links),auto_cover=coalesce($6,auto_cover),auto_publish=$7,auto_publish_by=$8,next_generation_at=$9,generation_source=$10,version=version+1,updated_by=$3,updated_at=now() WHERE singleton=true',[input.enabled,input.articlesPerWeek,who,input.targetWords??null,input.internalLinks??null,input.autoCover??null,automatic,automatic?who:null,nextAt,input.generationSource??before.generationSource]);
+   const brief=input.dotBrief??before.dotBrief,shared=input.dotBriefPublic??before.dotBriefPublic;
+   await c.query('UPDATE content.seo_studio_settings SET enabled=$1,articles_per_week=$2,target_words=coalesce($4,target_words),internal_links=coalesce($5,internal_links),auto_cover=coalesce($6,auto_cover),auto_publish=$7,auto_publish_by=$8,next_generation_at=$9,generation_source=$10,quota_mode=$11,dot_brief=$12,dot_brief_public=$13,dot_brief_version=dot_brief_version+CASE WHEN dot_brief<>$12 OR dot_brief_public<>$13 THEN 1 ELSE 0 END,next_api_generation_at=$14,version=version+1,updated_by=$3,updated_at=now() WHERE singleton=true',[input.enabled,input.articlesPerWeek,who,input.targetWords??null,input.internalLinks??null,input.autoCover??null,automatic,automatic?who:null,nextAt,input.generationSource??before.generationSource,input.quotaMode??before.quotaMode,brief,shared,activation?nextAt:input.articlesPerWeek!==before.articlesPerWeek?nextAt:before.nextApiGenerationAt]);
+   if(input.apiProvider)await c.query('UPDATE content.seo_provider_settings SET provider=$1,version=version+1,updated_by=$2,updated_at=now() WHERE singleton=true AND provider<>$1',[input.apiProvider,who]);
    const after=(await c.query(settingsQuery)).rows[0];
    await c.query('INSERT INTO content.seo_studio_settings_audit(actor_id,before_data,after_data) VALUES($1,$2::jsonb,$3::jsonb)',[who,JSON.stringify(before),JSON.stringify(after)]);
   });
@@ -84,7 +87,7 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    assertVersion(a.version,input.expectedVersion);
    validateEditorialCopy(this.inputFromRow(a),job.target_words??undefined);
    if(job.auto_cover&&!a.cover_asset_id)throw new BadRequestException('Cover harus diperiksa sebelum persetujuan.');
-   const count=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_jobs WHERE status IN ('approved','published') AND date_trunc('week',publish_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',$1::timestamptz AT TIME ZONE 'Asia/Jakarta')",[input.publishAt])).rows[0].n;
+   const count=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_jobs WHERE status IN ('approved','published') AND ($2::text IS NULL OR generation_channel=$2) AND date_trunc('week',publish_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',$1::timestamptz AT TIME ZONE 'Asia/Jakarta')",[input.publishAt,quotaScope(settings.generationSource,settings.quotaMode,job.generation_channel)])).rows[0].n;
    if(count>=settings.articlesPerWeek)throw new ConflictException('Batas publikasi mingguan tercapai.');
    await c.query("UPDATE content.seo_studio_jobs SET status='approved',auto_publish=false,approved_by=$2,approved_version=$3,publish_at=$4,error_code=NULL,updated_at=now() WHERE id=$1",[id,who,a.version,input.publishAt]);
   });
@@ -127,7 +130,12 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
  private async publishOne(){
   await this.db.transaction(async c=>{
    const s=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];if(!s?.enabled)return;
-   const job=(await c.query("SELECT * FROM content.seo_studio_jobs WHERE status='approved' AND publish_at<=now() ORDER BY publish_at,id LIMIT 1 FOR UPDATE SKIP LOCKED")).rows[0];
+   const perChannel=s.generationSource==='hybrid'&&s.quotaMode==='per_channel';
+   const job=(await c.query(`SELECT * FROM content.seo_studio_jobs j WHERE status='approved' AND publish_at<=now()
+    AND (NOT auto_publish OR ($2='hybrid' OR generation_channel=CASE WHEN $2='dot_mcp' THEN 'dot' ELSE 'api' END))
+    AND (SELECT count(*) FROM content.seo_studio_jobs p WHERE p.status='published' AND (NOT $1::boolean OR p.generation_channel=j.generation_channel) AND date_trunc('week',p.published_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',now() AT TIME ZONE 'Asia/Jakarta'))<$3
+    AND (NOT j.auto_publish OR NOT EXISTS(SELECT 1 FROM content.seo_studio_jobs p WHERE p.status='published' AND (NOT $1::boolean OR p.generation_channel=j.generation_channel) AND (p.published_at AT TIME ZONE 'Asia/Jakarta')::date=(now() AT TIME ZONE 'Asia/Jakarta')::date))
+    ORDER BY publish_at,id LIMIT 1 FOR UPDATE SKIP LOCKED`,[perChannel,s.generationSource,s.articlesPerWeek])).rows[0];
    if(!job)return;
    if(job.auto_publish&&(!s.autoPublish||job.approved_by!==s.autoPublishBy)){
     await c.query("UPDATE content.seo_studio_jobs SET status='review',approved_by=NULL,approved_version=NULL,publish_at=NULL,error_code='AUTO_PUBLISH_PAUSED',updated_at=now() WHERE id=$1",[job.id]);return;
@@ -135,9 +143,6 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    if(!job.auto_publish&&Date.parse(job.publish_at)<Date.now()-86400000){
     await c.query("UPDATE content.seo_studio_jobs SET status='review',approved_by=NULL,approved_version=NULL,publish_at=NULL,error_code='SCHEDULE_EXPIRED',updated_at=now() WHERE id=$1",[job.id]);return;
    }
-   const publishedThisWeek=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_jobs WHERE status='published' AND date_trunc('week',published_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',now() AT TIME ZONE 'Asia/Jakarta')")).rows[0].n;
-   if(publishedThisWeek>=s.articlesPerWeek)return;
-   if(job.auto_publish&&(await c.query("SELECT 1 FROM content.seo_studio_jobs WHERE status='published' AND (published_at AT TIME ZONE 'Asia/Jakarta')::date=(now() AT TIME ZONE 'Asia/Jakarta')::date LIMIT 1")).rows.length)return;
    const a=(await c.query('SELECT * FROM content.articles WHERE id=$1 FOR UPDATE',[job.article_id])).rows[0];
    // Check the exact approved version and the approver's current admin role.
    if(!a||a.status!=='draft'||a.version!==job.approved_version||!await this.isActiveAdmin(c,job.approved_by)){
@@ -156,13 +161,16 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    const s=(await c.query(settingsQuery+' FOR UPDATE')).rows[0];if(!s?.enabled)return null;
    if(s.generationSource==='dot_mcp')return null;
    const provider=await this.provider.runtime(c);if(!provider)return null;
-   const claimedThisWeek=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_attempts WHERE date_trunc('week',started_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',now() AT TIME ZONE 'Asia/Jakarta')")).rows[0].n;
+   if(!channelAllowed(s.generationSource,s.quotaMode,'api',true,!s.dotBrief||s.dotBriefPublic))return null;
+   const scope=quotaScope(s.generationSource,s.quotaMode,'api');
+   const claimedThisWeek=(await c.query("SELECT count(*)::int AS n FROM content.seo_studio_attempts WHERE ($1::text IS NULL OR generation_channel=$1) AND date_trunc('week',started_at AT TIME ZONE 'Asia/Jakarta')=date_trunc('week',now() AT TIME ZONE 'Asia/Jakarta')",[scope])).rows[0].n;
    if(claimedThisWeek>=s.articlesPerWeek)return null;
    if(s.autoPublish){
-    if(s.nextGenerationAt&&Date.parse(s.nextGenerationAt)>Date.now())return null;
+    const nextAt=scope==='api'?s.nextApiGenerationAt:s.nextGenerationAt;
+    if(nextAt&&Date.parse(nextAt)>Date.now())return null;
     if(!s.autoPublishBy||!await this.isActiveAdmin(c,s.autoPublishBy))return null;
-    if((await c.query("SELECT 1 FROM content.seo_studio_jobs WHERE auto_publish AND status IN ('generating','approved') LIMIT 1")).rows.length)return null;
-    if((await c.query("SELECT 1 FROM content.seo_studio_attempts WHERE (started_at AT TIME ZONE 'Asia/Jakarta')::date=(now() AT TIME ZONE 'Asia/Jakarta')::date LIMIT 1")).rows.length)return null;
+    if((await c.query("SELECT 1 FROM content.seo_studio_jobs WHERE auto_publish AND status IN ('generating','approved') AND ($1::text IS NULL OR generation_channel=$1) LIMIT 1",[scope])).rows.length)return null;
+    if((await c.query("SELECT 1 FROM content.seo_studio_attempts WHERE ($1::text IS NULL OR generation_channel=$1) AND (started_at AT TIME ZONE 'Asia/Jakarta')::date=(now() AT TIME ZONE 'Asia/Jakarta')::date LIMIT 1",[scope])).rows.length)return null;
    }
    let row=(await c.query("SELECT * FROM content.seo_studio_jobs WHERE status='planned' AND generate_at<=now() ORDER BY generate_at,id LIMIT 1 FOR UPDATE SKIP LOCKED")).rows[0];
    if(!row&&s.autoPublish){
@@ -180,11 +188,11 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
    const imageProvider=row.auto_cover?await this.imageProvider.runtime(c):null;
    if(row.auto_cover&&!imageProvider){await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='IMAGE_PROVIDER_REQUIRED',updated_at=now() WHERE id=$1",[row.id]);return null;}
    await c.query('INSERT INTO content.seo_studio_attempts(job_id) VALUES($1)',[row.id]);
-   if(s.autoPublish)await c.query('UPDATE content.seo_studio_settings SET next_generation_at=$1 WHERE singleton=true',[nextAutomaticSlot(s.articlesPerWeek)]);
+   if(s.autoPublish)await c.query('UPDATE content.seo_studio_settings SET '+(scope==='api'?'next_api_generation_at':'next_generation_at')+'=$1 WHERE singleton=true',[nextAutomaticSlot(s.articlesPerWeek)]);
    const recentTitles=(await c.query('SELECT title FROM content.articles WHERE editorial_education ORDER BY created_at DESC LIMIT 250')).rows.map(r=>r.title as string);
    const token=randomUUID();
    const targetWords=row.target_words??(s.autoPublish?s.targetWords:null);
-   await c.query("UPDATE content.seo_studio_jobs SET status='generating',claimed_at=now(),claim_token=$2,auto_publish=$3,target_words=$4,updated_at=now() WHERE id=$1",[row.id,token,s.autoPublish,targetWords]);return {job:{...row,target_words:targetWords,auto_publish:s.autoPublish,automation_actor:s.autoPublishBy,claim_token:token,recent_titles:recentTitles},provider,imageProvider};
+   await c.query("UPDATE content.seo_studio_jobs SET status='generating',claimed_at=now(),claim_token=$2,auto_publish=$3,target_words=$4,generation_channel='api',provider_id=$5,brief_snapshot=$6,updated_at=now() WHERE id=$1",[row.id,token,s.autoPublish,targetWords,provider.provider,provider.brief??'']);return {job:{...row,target_words:targetWords,auto_publish:s.autoPublish,automation_actor:s.autoPublishBy,claim_token:token,recent_titles:recentTitles,editorialBrief:provider.brief??''},provider,imageProvider};
   });
   if(!claimed)return;
   const {job,provider,imageProvider}=claimed;
@@ -208,7 +216,7 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
      await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='DUPLICATE_CONTENT',updated_at=now() WHERE id=$1",[job.id]);return;
     }
     const currentProvider=await this.provider.runtime(c);
-    if(!currentProvider||currentProvider.version!==provider.version){
+    if(!currentProvider||currentProvider.provider!==provider.provider||currentProvider.version!==provider.version||s.generationSource==='dot_mcp'){
      await c.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='PROVIDER_CHANGED',updated_at=now() WHERE id=$1",[job.id]);return;
     }
     if(imageProvider){
@@ -235,7 +243,7 @@ export class SeoStudioService implements OnModuleInit,OnModuleDestroy {
   try{
    await this.db.query("UPDATE content.seo_studio_jobs SET status='failed',error_code='GENERATION_INTERRUPTED',updated_at=now() WHERE status='generating' AND claimed_at<now()-interval '10 minutes'");
    const settings=(await this.db.query(settingsQuery)).rows[0];
-   if(settings?.enabled&&settings.autoPublish&&settings.generationSource==='dot_mcp'){
+   if(settings?.enabled&&settings.autoPublish&&['dot_mcp','hybrid'].includes(settings.generationSource)){
     try{const edition=await loadDotEdition();if(edition)await receiveDotEdition(this.db,{version:1,...edition});}catch{this.logger.warn('DOT_DELIVERY_INVALID');}
    }
    await this.publishOne();

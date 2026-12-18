@@ -27,7 +27,7 @@ test('dot delivery uses no AI provider, publishes once, consumes planned topics 
   const actor={id:'40000000-0000-4000-8000-000000000001',email:null,emailVerified:true};
   await pg.query("INSERT INTO public.staff_roles(user_id,role,is_active) VALUES($1,'admin',true)",[actor.id]);
   const db={configured:true,query:(s:string,a?:any[])=>pg.query(s,a),transaction:(fn:any)=>pg.transaction(fn)} as any;
-  const provider={summary:async()=>({verified:false}),runtime:async()=>{throw Error('AI API MUST NOT BE USED');}} as any;
+  const provider={profiles:async()=>[],summary:async()=>({verified:false}),runtime:async()=>{throw Error('AI API MUST NOT BE USED');}} as any;
   const service=new SeoStudioService(db,provider,provider);
   await service.save(actor,{enabled:true,autoPublish:true,generationSource:'dot_mcp',articlesPerWeek:7,targetWords:800,internalLinks:3,expectedVersion:2});
   const edition={...await fixture(),date:dotDay()};

@@ -20,6 +20,7 @@ test('SEO Studio private calendar, AI draft and exact-version auto-publication o
  const ok=async(path:string,method='GET',body?:unknown)=>{const r=await call(path,method,body);assert.ok(r.status>=200&&r.status<300,JSON.stringify(r));return r.data;};
  const original=(await db.query('SELECT * FROM content.seo_studio_settings')).rows[0];
  const originalProvider=(await db.query('SELECT * FROM content.seo_provider_settings')).rows[0];
+ const originalProfiles=(await db.query('SELECT * FROM content.seo_provider_profiles')).rows;
  const originalImage=(await db.query('SELECT * FROM content.seo_image_provider_settings')).rows[0];
  const fixtureKey='disposable-test-key-1234567890',imageKey='disposable-image-key-1234567890';
  const coverBytes=await sharp({create:{width:160,height:100,channels:3,background:'#8310e8'}}).webp().toBuffer();
@@ -35,7 +36,7 @@ test('SEO Studio private calendar, AI draft and exact-version auto-publication o
   assert.equal(status.workerEnabled,false);
   assert.equal(status.providerConfigured,false);
   assert.equal(status.jobs.length,0);
-  status=await ok(base+'/settings','PATCH',{enabled:false,articlesPerWeek:3,targetWords:500,internalLinks:2,autoCover:true,expectedVersion:status.settings.version});
+  status=await ok(base+'/settings','PATCH',{enabled:false,articlesPerWeek:3,apiProvider:'deepseek',targetWords:500,internalLinks:2,autoCover:true,expectedVersion:status.settings.version});
   const keywords=['privasi akun digital','cadangan data pribadi'];
   status=await ok(base+'/plan','POST',{keywords});
   assert.equal(status.jobs.length,2);assert.equal(status.jobs[0].targetWords,500);assert.equal(status.jobs[0].internalLinks,2);assert.equal(status.jobs[0].autoCover,true);
@@ -74,14 +75,16 @@ test('SEO Studio private calendar, AI draft and exact-version auto-publication o
   status=await ok(base+'/provider','PATCH',{provider:'deepseek',model:'deepseek-flash',keyAction:'replace',apiKey:fixtureKey,expectedVersion:status.provider.version});
   assert.equal(status.provider.hasKey,true);assert.equal(status.provider.verified,false);
   assert.ok(!JSON.stringify(status).includes(fixtureKey));
-  const stored=(await db.query('SELECT encrypted_key FROM content.seo_provider_settings')).rows[0].encrypted_key;
+  const stored=(await db.query("SELECT encrypted_key FROM content.seo_provider_profiles WHERE provider='deepseek'")).rows[0].encrypted_key;
   assert.match(stored,/^v1\./);assert.ok(!stored.includes(fixtureKey));
   assert.equal((await call(base+'/provider','PATCH',{model:'other-model',keyAction:'keep',expectedVersion:status.provider.version-1})).status,409);
   assert.equal((await call(base+'/provider','PATCH',{model:'other-model',keyAction:'keep',expectedVersion:status.provider.version},'fixture-buyer')).status,403);
   status=await ok(base+'/provider/verify','POST',{expectedVersion:status.provider.version});
   assert.equal(status.provider.verified,true);assert.equal(status.providerConfigured,true);
   assert.ok(!JSON.stringify(status).includes(fixtureKey));assert.equal(status.provider.label,'DeepSeek');assert.equal(status.provider.visitUrl,'https://platform.deepseek.com/');assert.equal(status.provider.availableModels.length,2);
-  assert.equal((await call(base+'/provider','PATCH',{provider:'openai',model:'gpt-test-model',keyAction:'keep',expectedVersion:status.provider.version})).status,400);
+  const openai=status.providers.find((p:any)=>p.provider==='openai');
+  const edited=await ok(base+'/provider','PATCH',{provider:'openai',model:'gpt-test-model',keyAction:'keep',expectedVersion:openai.version});
+  assert.equal(edited.provider.provider,'deepseek');assert.equal(edited.providers.find((p:any)=>p.provider==='openai').hasKey,false);
   status=await ok(base+'/image-provider','PATCH',{model:'gpt-image-2',keyAction:'replace',apiKey:imageKey,expectedVersion:status.imageProvider.version});
   assert.equal(status.imageProvider.verified,false);assert.ok(!JSON.stringify(status).includes(imageKey));
   status=await ok(base+'/image-provider/verify','POST',{expectedVersion:status.imageProvider.version});assert.equal(status.imageProvider.verified,true);
@@ -134,7 +137,7 @@ test('SEO Studio private calendar, AI draft and exact-version auto-publication o
   status=await ok(base);
   status=await ok(base+'/provider','PATCH',{model:'changed-model',keyAction:'keep',expectedVersion:status.provider.version});
   assert.equal(status.provider.hasKey,true);assert.equal(status.provider.verified,false);
-  assert.equal((await db.query('SELECT encrypted_key FROM content.seo_provider_settings')).rows[0].encrypted_key,stored);
+  assert.equal((await db.query("SELECT encrypted_key FROM content.seo_provider_profiles WHERE provider='deepseek'")).rows[0].encrypted_key,stored);
   status=await ok(base+'/provider','PATCH',{model:'changed-model',keyAction:'clear',expectedVersion:status.provider.version});
   assert.equal(status.provider.hasKey,false);assert.equal(status.providerConfigured,false);
   console.log('SEO_STUDIO_HTTP_SCHEDULER_PASS',{auth:true,defaultOff:true,calendar:true,providerMocked:true,review:true,versionConflict:true,pause:true,scheduledPublish:true,exactlyOnce:true,cancel:true});
@@ -151,6 +154,7 @@ test('SEO Studio private calendar, AI draft and exact-version auto-publication o
   await db.query('DELETE FROM product.media_assets WHERE id=ANY($1::uuid[])',[mediaIds]);
   await db.query('UPDATE content.seo_studio_settings SET enabled=$1,articles_per_week=$2,version=$3,updated_by=$4,updated_at=$5,target_words=$6,internal_links=$7,auto_cover=$8 WHERE singleton=true',[original.enabled,original.articles_per_week,original.version,original.updated_by,original.updated_at,original.target_words,original.internal_links,original.auto_cover]);
   await db.query('UPDATE content.seo_provider_settings SET model=$1,encrypted_key=$2,version=$3,verified_version=$4,verified_at=$5,updated_by=$6,updated_at=$7,provider=$8,available_models=$9::jsonb WHERE singleton=true',[originalProvider.model,originalProvider.encrypted_key,originalProvider.version,originalProvider.verified_version,originalProvider.verified_at,originalProvider.updated_by,originalProvider.updated_at,originalProvider.provider,JSON.stringify(originalProvider.available_models)]);
+  for(const p of originalProfiles)await db.query('UPDATE content.seo_provider_profiles SET model=$2,encrypted_key=$3,version=$4,verified_version=$5,verified_at=$6,updated_by=$7,updated_at=$8,available_models=$9::jsonb,brief=$10,region=$11,workspace_id=$12 WHERE provider=$1',[p.provider,p.model,p.encrypted_key,p.version,p.verified_version,p.verified_at,p.updated_by,p.updated_at,JSON.stringify(p.available_models),p.brief,p.region,p.workspace_id]);
   await db.query('UPDATE content.seo_image_provider_settings SET model=$1,encrypted_key=$2,version=$3,verified_version=$4,verified_at=$5,updated_by=$6,updated_at=$7 WHERE singleton=true',[originalImage.model,originalImage.encrypted_key,originalImage.version,originalImage.verified_version,originalImage.verified_at,originalImage.updated_by,originalImage.updated_at]);
   await fixture.app.close();
  }
