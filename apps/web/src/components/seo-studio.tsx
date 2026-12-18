@@ -6,12 +6,12 @@ import {CatalogNotice} from './catalog-admin-shell';
 import {ArticleBody} from './article-body';
 import type {Article} from '@/lib/content-types';
 
-type Job={id:string;topicKey:string;topicTitle:string;targetWords:number|null;internalLinks:number|null;autoCover:boolean;generateAt:string;status:string;articleId:string|null;publishAt:string|null;approvedVersion:number|null;errorCode:string|null};
+type Job={autoPublish:boolean;recurring:boolean;id:string;topicKey:string;topicTitle:string;targetWords:number|null;internalLinks:number|null;autoCover:boolean;generateAt:string;status:string;articleId:string|null;publishAt:string|null;approvedVersion:number|null;errorCode:string|null};
 type ProviderId='openai'|'deepseek'|'unconfigured';
 type Credential={label:string;visitUrl:string|null;model:string;hasKey:boolean;encryptionReady:boolean;credentialReadable:boolean;verified:boolean;version:number;verifiedAt:string|null};
 type Provider=Credential&{provider:ProviderId;availableModels:{id:string;name:string}[]};
 type IndexItem={id:string;title:string;url:string;version:number;noindex:boolean;reviewed:boolean;publishedAt:string};
-type Studio={provider:Provider;imageProvider:Credential;settings:{enabled:boolean;articlesPerWeek:number;targetWords:number;internalLinks:number;autoCover:boolean;version:number};workerEnabled:boolean;providerConfigured:boolean;mode:'review';jobs:Job[];availableTopics:number;indexing:IndexItem[]};
+type Studio={provider:Provider;imageProvider:Credential;settings:{autoPublish:boolean;nextGenerationAt:string|null;enabled:boolean;articlesPerWeek:number;targetWords:number;internalLinks:number;autoCover:boolean;version:number};workerEnabled:boolean;providerConfigured:boolean;mode:'review'|'automatic';jobs:Job[];availableTopics:number;indexing:IndexItem[]};
 type KeyAction='keep'|'replace'|'clear';
 const stateLabels:Record<string,string>={planned:'Terjadwal',generating:'Membuat draft',review:'Perlu review',approved:'Disetujui',published:'Terbit',failed:'Perlu tindakan',cancelled:'Dibatalkan'};
 const fmt=(iso:string|null)=>iso?new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'}).format(new Date(iso))+' WIB':'–';
@@ -34,14 +34,14 @@ function KeyFields({prefix,action,setAction,secret,setSecret}:{prefix:string;act
 export function SeoStudio(){
  const {request}=useContentAdmin();
  const [data,setData]=useState<Studio|null>(null),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
- const [enabled,setEnabled]=useState(false),[frequency,setFrequency]=useState(3),[targetWords,setTargetWords]=useState(800),[internalLinks,setInternalLinks]=useState(3),[autoCover,setAutoCover]=useState(false),[keywords,setKeywords]=useState(''),[startNow,setStartNow]=useState(false);
+ const [enabled,setEnabled]=useState(false),[frequency,setFrequency]=useState(3),[targetWords,setTargetWords]=useState(800),[internalLinks,setInternalLinks]=useState(3),[autoCover,setAutoCover]=useState(false),[autoPublish,setAutoPublish]=useState(false),[keywords,setKeywords]=useState(''),[startNow,setStartNow]=useState(false);
  const [provider,setProvider]=useState<ProviderId>('unconfigured'),[model,setModel]=useState(''),[keyAction,setKeyAction]=useState<KeyAction>('keep'),[apiKey,setApiKey]=useState('');
  const [imageModel,setImageModel]=useState(''),[imageKeyAction,setImageKeyAction]=useState<KeyAction>('keep'),[imageKey,setImageKey]=useState('');
  const [selected,setSelected]=useState<Job|null>(null),[article,setArticle]=useState<Article|null>(null),[date,setDate]=useState(''),[confirmed,setConfirmed]=useState(false);
  const [indexingOpen,setIndexingOpen]=useState<boolean|null>(null);
  function apply(next:Studio){
   if(!next.imageProvider||!next.provider.availableModels||!Array.isArray(next.indexing))throw Error('Backend SEO belum sinkron dengan versi dashboard. Muat ulang setelah deployment selesai.');
-  setData(next);setEnabled(next.settings.enabled);setFrequency(next.settings.articlesPerWeek);setTargetWords(next.settings.targetWords);setInternalLinks(next.settings.internalLinks);setAutoCover(next.settings.autoCover);
+  setData(next);setEnabled(next.settings.enabled);setFrequency(next.settings.articlesPerWeek);setTargetWords(next.settings.targetWords);setInternalLinks(next.settings.internalLinks);setAutoCover(next.settings.autoCover);setAutoPublish(next.settings.autoPublish??false);
   setProvider(next.provider.provider);setModel(next.provider.model);setKeyAction('keep');setApiKey('');
   setImageModel(next.imageProvider.model);setImageKeyAction('keep');setImageKey('');
  }
@@ -74,14 +74,17 @@ export function SeoStudio(){
   try{await navigator.clipboard.writeText(urls.join('\n'));setMessage('URL disalin. Periksa melalui URL Inspection di Search Console.');}catch{setError('Clipboard tidak tersedia. Salin URL langsung dari daftar.');}
  }
  return <div className="va-seo-studio">
-  <div className="vc-toolbar"><div><h2>SEO Studio</h2><p className="vc-muted">Keyword, draft editorial, AI visual dan publikasi terjadwal dengan persetujuan admin.</p></div><Link href="/admin/articles" className="vc-button">Daftar artikel</Link></div>
+  <div className="vc-toolbar"><div><h2>SEO Studio</h2><p className="vc-muted">Artikel edukasi umum dengan pilihan publikasi otomatis atau review admin.</p></div><Link href="/admin/articles" className="vc-button">Daftar artikel</Link></div>
   <CatalogNotice error={error}/>{message&&<p role="status" className="vc-panel">{message}</p>}
   {!data?<section className="vc-panel"><p role="status">Memuat konfigurasi SEO Studio…</p><button disabled={busy} onClick={()=>perform(()=>request('seo-studio'),'Data diperbarui.')}>Muat ulang</button></section>:<>
-  <section className="vc-panel"><div className="va-article-panel-heading"><h2>Konfigurasi auto post</h2><span className="vc-muted">Review &amp; Approve</span></div>
+  <section className="vc-panel"><div className="va-article-panel-heading"><h2>Konfigurasi auto post</h2><span className="vc-muted">{data.settings.autoPublish?'Terbit otomatis':'Review & Approve'}</span></div>
    <div className="va-studio-status"><span>Worker: {data.workerEnabled?'Aktif':'Belum diaktifkan pada server'}</span><span>Text: {data.provider.verified?data.provider.label+' / '+data.provider.model:'Belum terverifikasi'}</span><span>Image: {data.imageProvider.verified?data.imageProvider.model:'Belum terverifikasi'}</span></div>
-   <p className="vc-muted">Pengaturan berlaku untuk keyword baru. Draft memerlukan review isi dan visual. Jadwal yang terlambat lebih dari 24 jam perlu disetujui ulang.</p>
-   <form className="vc-grid" onSubmit={e=>{e.preventDefault();void perform(()=>request('seo-studio/settings',{enabled,articlesPerWeek:frequency,targetWords,internalLinks,autoCover,expectedVersion:data.settings.version},'PATCH'),'Konfigurasi tersimpan.');}}>
-    <label>Otomatisasi<select id="va-studio-enabled" aria-label="Otomatisasi" value={enabled?'on':'off'} onChange={e=>setEnabled(e.target.value==='on')}><option value="off">OFF / jeda worker</option><option value="on">ON / jalankan jadwal disetujui</option></select></label>
+   <p className="vc-muted">Mode otomatis menerbitkan artikel edukasi umum yang lolos pemeriksaan isi tanpa approval per artikel. Maksimal satu artikel per hari, mengikuti batas mingguan. Setelah antrean habis, topik baru dibuat otomatis. Jadwal rutin pukul 09.00 WIB; jadwal tertinggal tidak ditumpuk.</p>
+   {data.settings.enabled&&!data.provider.verified&&<p role="status">Menunggu API key dan model teks yang terverifikasi. Belum ada artikel yang dapat dibuat.</p>}
+   {data.settings.autoPublish&&data.settings.nextGenerationAt&&<p className="vc-muted">Slot berikutnya: {fmt(data.settings.nextGenerationAt)}. Jika slot sudah lewat, satu artikel diproses saat provider dan kuota siap.</p>}
+   <form className="vc-grid" onSubmit={e=>{e.preventDefault();void perform(()=>request('seo-studio/settings',{enabled,articlesPerWeek:frequency,targetWords,internalLinks,autoCover,autoPublish,expectedVersion:data.settings.version},'PATCH'),'Konfigurasi tersimpan.');}}>
+    <label>Otomatisasi<select id="va-studio-enabled" aria-label="Otomatisasi" value={enabled?'on':'off'} onChange={e=>setEnabled(e.target.value==='on')}><option value="off">OFF / jeda worker</option><option value="on">ON / jalankan otomatisasi</option></select></label>
+    <label>Mode publikasi<select aria-label="Mode publikasi" value={autoPublish?'automatic':'review'} onChange={e=>setAutoPublish(e.target.value==='automatic')}><option value="review">Review admin per artikel</option><option value="automatic">Terbit otomatis — artikel umum</option></select></label>
     <label>Artikel per minggu<select id="va-studio-frequency" aria-label="Artikel per minggu" value={frequency} onChange={e=>setFrequency(Number(e.target.value))}>{[1,3,5,7].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
     <label>Target jumlah kata<select id="va-studio-words" aria-label="Target jumlah kata" value={targetWords} onChange={e=>setTargetWords(Number(e.target.value))}>{[500,800,1000,1500].map(n=><option key={n} value={n}>{n.toLocaleString('id-ID')} kata</option>)}</select></label>
     <label>Auto internal linking<select id="va-studio-links" aria-label="Auto internal linking" value={internalLinks} onChange={e=>setInternalLinks(Number(e.target.value))}><option value={0}>OFF</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>Maksimal {n} bacaan terkait</option>)}</select></label>
@@ -117,11 +120,11 @@ export function SeoStudio(){
    <p className="vc-muted">Masukkan satu keyword edukasi digital nonpromosi per baris. Maksimal 30 per batch. Jadwal baru mengikuti frekuensi tersimpan dan menghindari keyword duplikat. Keyword tidak dikirim ke provider sampai worker aktif.</p>
    <form className="vc-grid" onSubmit={e=>{e.preventDefault();if(!keywordList.length||keywordList.length>30)return;void perform(async()=>{const next=await request<Studio>('seo-studio/plan',{keywords:keywordList,startNow});setKeywords('');setStartNow(false);return next;},'Kalender keyword berhasil disiapkan.');}}>
     <label className="vc-wide">Daftar keyword<textarea id="va-studio-keywords" aria-label="Daftar keyword" rows={5} value={keywords} maxLength={3650} onChange={e=>setKeywords(e.target.value)} placeholder={'privasi akun digital\ncadangan data pribadi\nkeamanan internet'}/><small className="vc-muted">{keywordList.length}/30 keyword</small></label>
-    <label className="va-studio-confirm vc-wide"><input type="checkbox" checked={startNow} onChange={e=>setStartNow(e.target.checked)}/> Mulai keyword pertama segera setelah worker, provider, dan kuota siap (tanpa melewati review).</label>
+    <label className="va-studio-confirm vc-wide"><input type="checkbox" checked={startNow} onChange={e=>setStartNow(e.target.checked)}/> Mulai keyword pertama segera setelah worker, provider, dan kuota siap (mengikuti mode publikasi tersimpan).</label>
     <div className="vc-actions vc-wide"><button type="submit" className="vc-primary" disabled={busy||keywordList.length===0||keywordList.length>30}>Jadwalkan keyword</button><button type="button" disabled={busy} onClick={()=>perform(()=>request('seo-studio/plan',{}),'Kalender topik berhasil disiapkan.')}>Buat kalender contoh</button></div>
    </form>
    {data.jobs.length===0?<p>Belum ada jadwal. Buat kalender untuk memulai.</p>:<div className="va-studio-jobs">{data.jobs.map(job=><article key={job.id} className="va-studio-job">
-     <div><small className="va-article-state">{stateLabels[job.status]||job.status}</small><h3>{job.topicTitle}</h3><p>Generate: {fmt(job.generateAt)}{job.publishAt&&(' · Publish: '+fmt(job.publishAt))}</p><small>{job.targetWords??800} kata · Maks. {job.internalLinks??3} tautan · {job.autoCover?'Cover AI':'Cover manual'}</small>{job.errorCode&&<p className="vc-muted">Perlu diperiksa: {job.errorCode}</p>}</div>
+     <div><small className="va-article-state">{job.autoPublish&&job.status==='approved'?'Siap terbit otomatis':stateLabels[job.status]||job.status}</small><h3>{job.topicTitle}</h3><p>Generate: {fmt(job.generateAt)}{job.publishAt&&(' · Publish: '+fmt(job.publishAt))}</p><small>{job.targetWords??800} kata · Maks. {job.internalLinks??3} tautan · {job.autoCover?'Cover AI':'Cover manual'}</small>{job.errorCode&&<p className="vc-muted">Perlu diperiksa: {job.errorCode}</p>}</div>
      <div className="vc-actions">
       {job.articleId&&<Link className="vc-button" href={'/admin/articles/'+job.articleId}>Edit artikel</Link>}
       {job.status==='review'&&<button className="vc-primary" disabled={busy} onClick={()=>review(job)}>Review &amp; jadwalkan</button>}
@@ -145,7 +148,7 @@ export function SeoStudio(){
   <section className="vc-panel" aria-label="Indexing notification">
    <div className="va-article-panel-heading"><h2>Google Search Console</h2><span className="va-article-state" aria-live="polite">{pendingIndexing} URL perlu diperiksa</span></div>
    <div className="va-studio-status"><span>Robots berita: {indexingOpen===true?'Terbuka':indexingOpen===false?'OFF':'Belum terverifikasi'}</span><a className="vc-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Buka Search Console ↗</a><a className="vc-button" href="/sitemap.xml" target="_blank" rel="noopener noreferrer">Sitemap ↗</a></div>
-   <p className="vc-muted">Daftar hingga 100 artikel edukasi terbit terbaru. Periksa URL melalui URL Inspection dan ajukan indexing dari akun Google yang berwenang. Sitemap dapat dikirim untuk banyak URL. Status diperiksa bukan bukti Google sudah mengindeks.</p>
+   <p className="vc-muted">Artikel otomatis yang terbit masuk sitemap dan dapat ditemukan Google tanpa pengajuan per artikel. Daftar menampilkan hingga 100 artikel terbaru. URL Inspection tersedia untuk pemeriksaan; status diperiksa bukan bukti Google sudah mengindeks.</p>
    {indexingOpen!==true&&<p className="vc-muted">Indexing global belum terbuka atau belum terverifikasi. Jangan ajukan URL sampai robots dan sitemap siap.</p>}
    <div className="vc-actions"><button disabled={busy||!newUrls.length||indexingOpen!==true} onClick={()=>copyUrls(newUrls.map(a=>a.url))}>Salin URL baru</button><button disabled={busy} onClick={()=>{void perform(()=>request('seo-studio'),'Daftar URL diperbarui.');void checkIndexing();}}>Refresh URL</button></div>
    {data.indexing.length===0?<p>Belum ada artikel terbit untuk diperiksa.</p>:<div className="va-studio-jobs">{data.indexing.map(item=><article className="va-studio-job" key={item.id}>

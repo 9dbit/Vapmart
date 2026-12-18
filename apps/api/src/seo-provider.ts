@@ -44,6 +44,7 @@ export function parseProviderUpdate(raw:unknown){
  const x=V.record(raw,['provider','model','keyAction','apiKey','expectedVersion']);
  if(x.provider!==undefined&&!['openai','deepseek'].includes(x.provider))throw new BadRequestException('Pilih provider yang didukung.');
  if(typeof x.model!=='string'||(x.model!==''&&!(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/).test(x.model)))throw new BadRequestException('Model AI tidak valid.');
+ if(/^sk[-_]/i.test(x.model))throw new BadRequestException('Masukkan API key di kolom API key, bukan Model AI.');
  if(!['keep','replace','clear'].includes(x.keyAction))throw new BadRequestException('Aksi API key tidak valid.');
  if(x.keyAction==='replace'){
   if(typeof x.apiKey!=='string'||!(/^[A-Za-z0-9_-]{20,512}$/).test(x.apiKey))throw new BadRequestException('Format API key tidak valid.');
@@ -73,7 +74,7 @@ export class SeoProviderService {
   const row=await this.row(),master=providerMasterKey();let readable=false;
   if(master&&row.encrypted_key)try{openProviderKey(row.encrypted_key,master);readable=true;}catch{}
   const meta=row.provider==='unconfigured'?null:textProviders[row.provider];
-  return {provider:row.provider,label:meta?.label??'Pilih provider',visitUrl:meta?.visitUrl??null,availableModels:row.available_models,model:row.model,hasKey:!!row.encrypted_key,encryptionReady:!!master,credentialReadable:readable,
+  return {provider:row.provider,label:meta?.label??'Pilih provider',visitUrl:meta?.visitUrl??null,availableModels:row.available_models,model:/^sk[-_]/i.test(row.model)?'':row.model,hasKey:!!row.encrypted_key,encryptionReady:!!master,credentialReadable:readable,
    verified:!!meta&&readable&&!!row.model&&row.verified_version===row.version,version:row.version,verifiedAt:row.verified_at,updatedAt:row.updated_at,source:'railway-backend-runtime' as const};
  }
  async save(actor:Principal,raw:unknown){

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {editorialTopics,generationSlots,parseApproval,parseGeneratedDraft,parseKeywordPlan,parseStudioSettings,studioWorkerEnabled} from '../src/seo-studio-policy';
+import {editorialTopics,generationSlots,nextAutomaticSlot,parseApproval,parseGeneratedDraft,parseKeywordPlan,parseStudioSettings,studioWorkerEnabled} from '../src/seo-studio-policy';
 
 const now=Date.parse('2026-12-02T10:00:00Z');
 const sample=()=>({title:'Menata arsip digital',excerpt:'Panduan edukasi pengelolaan arsip pribadi.',metaTitle:'Menata arsip digital',metaDescription:'Langkah menyusun arsip secara teratur.',blocks:Array.from({length:5},(_,i)=>({type:'paragraph',text:('Susun folder berdasarkan kebutuhan pribadi dan periksa isi sebelum memindahkan berkas. ').repeat(6)+' Bagian '+i}))});
@@ -16,7 +16,7 @@ test('SEO Studio worker requires explicit activation, topics are distinct, and W
 });
 
 test('SEO Studio validates strict settings and bounded future approval',()=>{
- assert.deepEqual(parseStudioSettings({enabled:false,articlesPerWeek:3,expectedVersion:1}),{enabled:false,articlesPerWeek:3,targetWords:undefined,internalLinks:undefined,autoCover:undefined,expectedVersion:1});
+ assert.deepEqual(parseStudioSettings({enabled:false,articlesPerWeek:3,expectedVersion:1}),{autoPublish:undefined,enabled:false,articlesPerWeek:3,targetWords:undefined,internalLinks:undefined,autoCover:undefined,expectedVersion:1});
  assert.throws(()=>parseStudioSettings({enabled:true,articlesPerWeek:99,expectedVersion:1}));
  assert.throws(()=>parseStudioSettings({enabled:true,articlesPerWeek:3,expectedVersion:1,mode:'auto'}));
  assert.equal(parseApproval({expectedVersion:1,publishAt:'2026-12-03T02:00:00Z'},now).publishAt,'2026-12-03T02:00:00.000Z');
