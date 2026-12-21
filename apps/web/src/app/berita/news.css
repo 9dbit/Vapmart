@@ -24,3 +24,25 @@ html body .vm-news-detail{max-width:1120px}.vm-article-heading{max-width:800px;m
 /* Preserve editorial typography and full artwork in thumbnails. */
 .vm-news-cover img,.vm-related-cover img{object-fit:contain}
 .vm-news-card:hover .vm-news-cover img{transform:none}
+
+.vm-article-brand-anchor{color:var(--vn-accent);font-weight:650;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.vm-article-brand-anchor:hover{text-decoration-thickness:2px}
+.vm-article-body>.vm-article-brand-note{font-size:15px;color:var(--vn-muted);margin-top:28px}
+
+/* Compact desktop reading layout; keep cover artwork intact. */
+@media(min-width:1024px){
+  html body .vm-news-page{max-width:1240px;padding-top:24px;padding-bottom:56px}
+  .vm-news-breadcrumb{margin-bottom:24px}
+  .vm-news-heading{max-width:720px;margin-bottom:24px}
+  .vm-news-heading h1{font-size:36px;margin:8px 0 12px}
+  .vm-news-grid{gap:20px}
+  .vm-news-card{border-radius:16px}
+  .vm-news-card-copy{padding:18px}
+  .vm-news-card-copy h2{font-size:19px;line-height:1.45;margin:9px 0 10px}
+  .vm-news-card-copy p{line-height:1.65;margin-bottom:18px}
+  html body .vm-news-detail{max-width:1040px}
+  .vm-article-heading{max-width:760px;margin-bottom:24px}
+  .vm-article-heading h1{font-size:40px;line-height:1.2;letter-spacing:-.035em}
+  .vm-article-excerpt{font-size:17px;line-height:1.7;margin:14px 0 18px}
+  .vm-article-cover{border-radius:16px;margin-bottom:32px}
+}
