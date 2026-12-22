@@ -1,7 +1,40 @@
-# SEO On-Page Vapmart — Konten Vape (PLAN, belum dieksekusi)
+# SEO On-Page Vapmart — Konten Vape
 
-Disusun: 23 Des 2026 · Status: **MENUNGGU ACC** (scope change + deploy belum dilakukan)
-Branch target: `feat/seo-vape-content` (di atas `release/vapmart-stable`)
+Disusun: 23 Des 2026 · Status: **SUDAH DIEKSEKUSI & LIVE** (ACC 23 Des 2026, deploy production sukses)
+Branch: `release/vapmart-stable` (commit `51f5beb` deploy, docs di commit berikutnya)
+
+## Status eksekusi (23 Des 2026)
+
+- **Kode**: scope vape dibuka (12 topik baru, keyword whitelist, `prohibitedTopic` hanya blokir klaim
+  medis + istilah komersial keras, guard cover alt vape dilepas). Test: 191/191 pass, typecheck OK.
+- **Deploy production**: push ke `release/vapmart-stable` → Railway deploy `vapmart-api` sukses;
+  endpoint live `/v1/content/seo-dot` mengembalikan 26 topik (14 digital + 12 vape).
+- **Jadwal**: `articlesPerWeek` 7 → **5 per minggu** (slot 09:00 WIB, Sen/Sel/Rab/Jum/Sab),
+  `nextGenerationAt` dihitung ulang via `nextAutomaticSlot(5)` → slot berikutnya 09:00 WIB.
+- **Brief editorial**: `dot_brief_version` 2 → **3**; brief (1.635 char) kini berisi pilar vape
+  edukasi + **panduan prompt image anti-refusal** (hindari kata vape/rokok/nikotin di prompt gambar;
+  reframe: liquid→buah/es menthol/minuman/dessert, device→gadget ramping minimalis, uap→awan kabut,
+  tren→desain abstrak; aksen ungu-magenta Vapmart).
+- **Catatan penting**: karena `dot_brief_version` naik ke 3, edisi dot berikutnya wajib membawa
+  `briefVersion: 3` (kalau tidak, ditolak `brief_changed`). Pipeline dot harus membaca brief terbaru
+  dari `GET /v1/content/seo-dot`.
+- **Kuota minggu ini** (mulai Sen 21 Des WIB): 1 percobaan terpakai dari batas 5 → sisa 4 slot.
+
+### Solusi ChatGPT menolak gambar bertema vape (prompt reframing)
+
+Generator gambar (ChatGPT) sering menolak prompt bertema vape rokok/nikotin. Solusinya **bukan**
+melawan filter, tapi meminta objek tematik netral yang mewakili topik artikel, plus aksen brand:
+
+| Topik artikel | Objek prompt gambar |
+|---|---|
+| Liquid / rasa | buah segar, es kristal menthol, minuman dingin, dessert |
+| Device / hardware | gadget elektronik ramping minimalis |
+| Uap / asap | awan kabut atmosferik |
+| Tren / editorial | desain abstrak modern |
+
+Selalu: editorial modern, ruang lega, aksen ungu-magenta Vapmart, judul pendek terbaca di ponsel.
+Fallback bila tetap ditolak: OpenAI Image API `gpt-image-1` lewat `seo-image-provider.ts`
+(endpoint `/v1/admin/content/seo-studio/image-provider` + `/image-provider/verify`).
 
 ## 0. Ringkasan & keputusan yang dibutuhkan
 
