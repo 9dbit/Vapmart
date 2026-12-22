@@ -44,7 +44,7 @@ export function HomeSections({config,products,categories,brands,heroResult,produ
       </div>:<p className="vm-home-category-notice" role="status">{categoryError?'Kategori belum dapat dimuat.':'Kategori akan segera ditampilkan.'}</p>}
     </section>,
     products:<section className="main-container vm-home-products vm-collection" id={id('shop')} aria-labelledby={id('products-title')}>
-      <div className="vm-home-section-head vm-home-products-head"><h2 id={id('products-title')}>{config.productsTitle}</h2><Link href="/catalog">Lihat semua <Icon name="next"/></Link></div>
+      <div className="vm-home-section-head vm-home-products-head"><h2 id={id('products-title')}>{config.productsTitle}</h2></div>
       {productError?<DataStatus kind="produk" code={productError}/>:<>
         {categoryError&&<p className="vm-home-category-notice" role="status">Kategori belum dapat dimuat. Produk tetap dapat dilihat di bawah.</p>}
         {groups.length>0?groups.map(group=><section className="vm-home-product-group" key={group.key} aria-labelledby={id('category-'+group.key)} data-home-category={group.category?.slug||'all'}>
