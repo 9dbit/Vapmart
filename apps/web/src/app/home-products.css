@@ -67,6 +67,42 @@ html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-category-not
   html body .vm-product-home .vm-home-product-group+.vm-home-product-group{margin-top:24px;padding-top:20px}
 }
 @media(prefers-reduced-motion:reduce){html body .vm-product-home .vm-trendora-category{transition:none}}
+/* ---------------------------------------------------------------------------
+   Tokopedia-inspired desktop layout (>=1024px only; mobile rules untouched).
+   One centered 1240px container for option bar, hero, sections and footer with
+   a 24px gutter; 16px rhythm between section cards; sections become white
+   cards; category shortcuts keep their artwork but move the label to the
+   right of the icon.
+   --------------------------------------------------------------------------- */
+@media(min-width:1024px){
+  html body:has(.vm-product-home) .main-container.vm-header-main,
+  html body:has(.vm-product-home) .vm-reference-footer-grid,
+  html body:has(.vm-product-home) .vm-footer-powered,
+  html body .vm-product-home .main-container{margin-left:auto;margin-right:auto;max-width:1240px;padding-left:24px;padding-right:24px}
+  html body .vm-product-home{padding-bottom:16px}
+  html body .vm-product-home .vm-hero-stage{padding:16px 0 0}
+  html body .vm-product-home .vm-hero-stage .vm-original-banner{width:100%;max-width:1240px;margin-left:auto;margin-right:auto}
+  html body .vm-product-home .vm-home-section>.main-container:not(.vm-trendora-member){margin-top:16px;margin-bottom:0;background:#fff;border:1px solid #ece7f3;border-radius:12px;padding:22px 24px}
+  html body .vm-product-home .vm-home-section>.vm-trendora-member{margin-top:16px;margin-bottom:0}
+  html body .vm-product-home .vm-home-section-head{margin:0 0 14px}
+  html body .vm-product-home .vm-home-section-head h2{font-size:20px;font-weight:700;letter-spacing:-.02em}
+  html body .vm-product-home .vm-home-section-head>a{font-size:12px;font-weight:600}
+  html body .vm-product-home .vm-home-category-head{margin:0 0 12px}
+  html body .vm-product-home .vm-home-category-head h3{font-size:16px;font-weight:650}
+  html body .vm-product-home .vm-home-product-group+.vm-home-product-group{margin-top:24px;padding-top:22px}
+  /* category shortcuts: icon on the left, label on the right */
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 8px;padding:0}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:8px 10px;border-radius:10px;min-height:68px}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category:hover{background:#f4f1fa;transform:none}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category:focus-visible{outline:2px solid var(--vm-brand-purple,#8310e8);outline-offset:2px;border-radius:10px}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-image{flex:none;width:52px;height:52px;min-width:52px;aspect-ratio:1;border-radius:50%;background:#f3eff8}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-image>svg{width:24px;height:24px}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category-title{text-align:left;font-size:13px;font-weight:600;line-height:1.35;letter-spacing:0;min-height:0}
+  html body .vm-product-home .vm-live-categories .vm-trendora-category:hover .vm-trendora-category-title{color:var(--vm-brand-purple,#8310e8)}
+  html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-section>.main-container:not(.vm-trendora-member){background:#1c1922;border-color:#2d2737}
+  html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-live-categories .vm-trendora-category:hover{background:#2a2334}
+  html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-live-categories .vm-trendora-category:hover .vm-trendora-category-title{color:#c79aff}
+}
 /* A phone preview lives inside a desktop admin window, so its own width—not
    the window width—must select the product grid and compact Club geometry. */
 @container vmhome (max-width:767px){
