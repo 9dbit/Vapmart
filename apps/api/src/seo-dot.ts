@@ -18,7 +18,7 @@ export function dotEdition(raw:unknown,now=Date.now()){
  let cover:{alt:string;sha256:string}|undefined;
  if(x.cover!==undefined){
   const c=V.record(x.cover,['alt','sha256']);
-  if(typeof c.alt!=='string'||c.alt.trim().length<10||c.alt.length>240||/[<>]|https?:\/\/|www\./i.test(c.alt)||/(vape|vaping|nikotin|nicotine|rokok|tobacco)/i.test(c.alt)||typeof c.sha256!=='string'||!/^[a-f0-9]{64}$/.test(c.sha256))throw Error('DOT_COVER_INVALID');
+  if(typeof c.alt!=='string'||c.alt.trim().length<10||c.alt.length>240||/[<>]|https?:\/\/|www\./i.test(c.alt)||typeof c.sha256!=='string'||!/^[a-f0-9]{64}$/.test(c.sha256))throw Error('DOT_COVER_INVALID');
   cover={alt:c.alt.trim(),sha256:c.sha256};
  }
  if(JSON.stringify(raw).length>50000)throw Error('DOT_EDITION_TOO_LARGE');

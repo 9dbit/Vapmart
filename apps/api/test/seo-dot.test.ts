@@ -57,3 +57,10 @@ test('dot delivery uses no AI provider, publishes once, consumes planned topics 
   assert.equal((await pg.query("SELECT * FROM content.cms_audit WHERE action='dot_mcp_receive'")).rows.length,1);
  }finally{if(originalWorker===undefined)delete process.env.VAPMART_SEO_STUDIO_WORKER_ENABLED;else process.env.VAPMART_SEO_STUDIO_WORKER_ENABLED=originalWorker;await pg.close();}
 });
+
+test('vape cover alt text is accepted now that vape education is in scope',async()=>{
+ const edition=await fixture(),now=Date.parse('2026-12-18T12:00:00Z');
+ const withCover={...edition,cover:{alt:'Desain pod vape modern dengan aksen ungu magenta',sha256:'ab'.repeat(32)}};
+ const parsed=dotEdition(withCover,now);
+ assert.equal(parsed.cover?.alt,'Desain pod vape modern dengan aksen ungu magenta');
+});

@@ -55,3 +55,18 @@ test('manual keyword queue is bounded and deterministic with neutral editorial s
 });
 
 test('start-now is explicit and requires a manual keyword batch',()=>{assert.throws(()=>parseKeywordPlan({startNow:true}));assert.throws(()=>parseKeywordPlan({keywords:['privasi akun'],startNow:'true'}));assert.equal(parseKeywordPlan({keywords:['privasi akun'],startNow:true})?.length,1);});
+
+test('vape education topics and keywords are in scope while medical and commercial claims stay blocked',()=>{
+ for(const key of ['jenis-pod-system','tren-rasa-liquid','teknologi-coil','salt-freebase','pemula-vape','brand-open-system'])
+  assert.ok(editorialTopics.some(t=>t.key===key),key+' must be a valid editorial topic');
+ const vape=parseKeywordPlan({keywords:['tren rasa liquid vape','teknologi coil','perbedaan pod system']})!;
+ assert.equal(vape.length,3);
+ const job={id:randomUUID(),topic_key:'tren-rasa-liquid'};
+ const body=('Pelajari perbedaan jenis pod system dan cara memilih liquid sesuai preferensi pribadi. ').repeat(12);
+ const vapeArticle={title:'Tren rasa liquid vape',excerpt:'Panduan edukasi tren rasa liquid untuk pemula.',metaTitle:'Tren rasa liquid vape',metaDescription:'Edukasi tren rasa liquid.',blocks:[{type:'paragraph',text:body},{type:'heading',text:'Jenis rasa populer'},{type:'paragraph',text:body},{type:'heading',text:'Cara memilih rasa'},{type:'paragraph',text:body}]};
+ assert.doesNotThrow(()=>parseGeneratedDraft(vapeArticle,job));
+ assert.throws(()=>parseGeneratedDraft({...sample(),title:'Vape lebih sehat'},job));
+ assert.throws(()=>parseGeneratedDraft({...sample(),title:'Menyembuhkan batuk dengan vape'},job));
+ assert.throws(()=>parseKeywordPlan({keywords:['harga liquid vape']}));
+ assert.throws(()=>parseKeywordPlan({keywords:['promo pod vape']}));
+});
