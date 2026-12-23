@@ -53,7 +53,7 @@ html body .vm-collection .vm-product-card .product-copy .vm-product-tile-price .
   flex:0 0 auto;
   gap:1px;
   white-space:nowrap;
-  color:var(--vm-brand-purple);
+  color:#8e8a9b;
   font-family:inherit;
   font-weight:780;
   font-size:18px;
@@ -164,3 +164,4 @@ html[data-vapmart-color-mode="dark"] body .vm-collection .vm-product-card .vm-pr
     font-size:19px;
   }
 }
+html[data-vapmart-color-mode="dark"] body .vm-collection .vm-product-card .product-copy .vm-product-tile-price .vm-product-current-price{color:#b7b1c4}
