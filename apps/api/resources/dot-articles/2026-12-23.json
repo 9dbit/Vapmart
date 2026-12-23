@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "date": "2026-12-23",
+  "topicKey": "aksesibilitas-gadget",
+  "briefVersion": 3,
+  "cover": {
+    "alt": "Ilustrasi ponsel dengan pengatur ukuran teks, kaca pembesar, dan simbol kontras ungu dengan judul Layar Lebih Jelas.",
+    "sha256": "2dfbac8c7d5253ab3bc428131f7a9e9d4eaf7323ab0b3628f4b418f54615e6aa"
+  },
+  "draft": {
+    "title": "Layar Lebih Jelas: Menyesuaikan Teks dan Kontras di Gadget",
+    "excerpt": "Mulai dari ukuran teks, kontras, hingga pembesaran sementara untuk menyesuaikan tampilan perangkat dengan kebutuhan sehari-hari.",
+    "metaTitle": "Atur Teks dan Kontras agar Layar Gadget Lebih Jelas",
+    "metaDescription": "Langkah praktis menyesuaikan ukuran tulisan, tampilan, kontras, dan pembesaran di gadget, lalu memeriksa hasilnya dalam kegiatan sehari-hari.",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "text": "Layar yang terasa sulit dibaca tidak selalu menuntut perangkat baru. Terkadang, ukuran tulisan, kepadatan tampilan, atau pilihan warna belum sesuai dengan cara kita menggunakan ponsel. Menu aksesibilitas dapat menjadi tempat untuk mulai menyesuaikannya. Dalam edisi Vapmart Journal ini, kita membahas langkah sederhana agar pesan, menu, dan dokumen lebih mudah diikuti. Tujuannya bukan mencari satu pengaturan terbaik untuk semua orang, melainkan menemukan kombinasi yang cocok dengan kebutuhan sehari-hari dan tetap mudah dikembalikan jika hasilnya kurang pas."
+      },
+      {
+        "type": "heading",
+        "text": "Mulai dari kegiatan yang paling sering dilakukan"
+      },
+      {
+        "type": "paragraph",
+        "text": "Sebelum mengubah pengaturan, pilih satu kegiatan sebagai patokan. Misalnya membaca percakapan, memeriksa jadwal, atau membuka dokumen. Perhatikan bagian yang menyulitkan: apakah huruf terlalu kecil, tombol sulit dibedakan, atau latar belakang membuat tulisan kurang jelas? Catatan singkat ini membantu Anda memilih pengaturan yang relevan. Hindari mengubah banyak hal sekaligus karena nanti sulit mengetahui perubahan mana yang benar-benar membantu. Nama menu dan ketersediaan fitur bisa berbeda antarperangkat, sehingga gunakan pencarian di pengaturan bila tersedia."
+      },
+      {
+        "type": "paragraph",
+        "text": "Siapkan pula cara untuk kembali ke kondisi awal. Catat posisi penggeser atau pilihan yang sedang aktif tanpa menyertakan informasi pribadi dalam tangkapan layar. Setelah satu perubahan diterapkan, kembali ke kegiatan patokan tadi. Bandingkan pengalaman membacanya dengan tampilan sebelumnya. Jika perangkat dipakai bersama, bicarakan perubahan dengan pengguna lain agar mereka tidak bingung ketika susunan menu atau ukuran tombol terlihat berbeda. Pengaturan yang berguna adalah yang dapat dipahami oleh orang yang memakainya."
+      },
+      {
+        "type": "heading",
+        "text": "Bedakan ukuran tulisan dan ukuran tampilan"
+      },
+      {
+        "type": "paragraph",
+        "text": "Ukuran tulisan biasanya mengatur besar teks pada bagian antarmuka yang mendukungnya. Sementara itu, ukuran tampilan dapat memengaruhi skala elemen lain, seperti ikon dan tombol. Keduanya tidak selalu memberikan hasil yang sama. Mulailah dengan menaikkan ukuran teks satu tingkat, lalu buka kembali beberapa aplikasi yang biasa digunakan. Periksa apakah isi pesan tetap terbaca utuh, judul tidak terpotong, dan tombol penting masih mudah ditemukan. Beberapa aplikasi mempunyai pengaturan teks sendiri yang perlu ditinjau secara terpisah."
+      },
+      {
+        "type": "paragraph",
+        "text": "Tulisan lebih besar membuat jumlah informasi yang terlihat dalam satu layar dapat berkurang. Ini bukan masalah selama Anda masih bisa mengikuti alur halaman dengan jelas. Cobalah menggulir sampai bagian bawah, membuka menu, dan membaca sebuah formulir tanpa mengirimkannya. Jika sebuah aplikasi tidak menyesuaikan tata letaknya dengan baik, jangan langsung mengecilkan semua teks di perangkat. Periksa pilihan tampilan di aplikasi tersebut atau gunakan pembesaran sementara jika tersedia. Pilih penyesuaian yang paling terbatas untuk menyelesaikan hambatan yang ditemukan."
+      },
+      {
+        "type": "heading",
+        "text": "Cari kontras yang mudah dibedakan"
+      },
+      {
+        "type": "paragraph",
+        "text": "Kontras membantu membedakan tulisan dari latarnya. Amati teks kecil, garis pemisah, dan tombol dengan warna yang mirip. Jika perangkat menyediakan pilihan teks tebal atau peningkatan kontras, coba satu per satu. Gunakan halaman yang sama saat membandingkan supaya perbedaannya lebih mudah dinilai. Latar bergambar yang ramai juga dapat mengganggu pembacaan ikon dan label di layar utama. Menggantinya dengan bidang warna sederhana merupakan penyesuaian kecil yang bisa dicoba tanpa mengubah susunan aplikasi."
+      },
+      {
+        "type": "paragraph",
+        "text": "Mode terang dan gelap bukan perlombaan untuk menentukan satu pemenang. Pilih berdasarkan keterbacaan isi di tempat Anda biasa memakai perangkat. Sebuah tampilan dapat terasa jelas di satu ruangan, tetapi kurang cocok ketika kondisi cahaya berubah. Atur kecerahan secukupnya untuk membaca isi layar dan periksa kembali teks yang berwarna abu-abu. Jangan menganggap warna saja sudah cukup menjelaskan status: pada tombol atau pemberitahuan, perhatikan juga label dan bentuk penandanya agar maksudnya tidak salah dipahami."
+      },
+      {
+        "type": "heading",
+        "text": "Gunakan pembesaran sementara dengan sengaja"
+      },
+      {
+        "type": "paragraph",
+        "text": "Ada kalanya hanya satu bagian gambar atau dokumen yang perlu dilihat lebih dekat. Dalam situasi ini, fitur pembesaran sementara dapat lebih sesuai daripada memperbesar seluruh antarmuka. Pelajari cara menyalakan, menggeser area yang diperbesar, dan keluar dari mode tersebut sebelum mengandalkannya. Gerakan atau pintasannya dapat berbeda menurut perangkat. Uji pada halaman biasa terlebih dahulu, bukan ketika sedang mengisi sesuatu yang penting atau menghadapi batas waktu."
+      },
+      {
+        "type": "paragraph",
+        "text": "Pembesaran juga tidak selalu membuat gambar beresolusi rendah menjadi lebih jelas. Jika teks di dalam gambar tetap sulit dibaca, cari versi dokumen yang memiliki teks asli bila tersedia. Untuk berkas yang Anda buat sendiri, gunakan teks yang dapat dipilih, judul yang teratur, dan jarak antarbagian yang cukup. Kebiasaan ini memudahkan pembacaan ulang serta membantu ketika dokumen perlu dibagikan kepada orang dengan preferensi tampilan berbeda. Aksesibilitas dimulai dari pengaturan perangkat, tetapi juga dipengaruhi cara informasi disusun."
+      },
+      {
+        "type": "heading",
+        "text": "Simpan kombinasi yang benar-benar membantu"
+      },
+      {
+        "type": "paragraph",
+        "text": "Akhiri percobaan dengan tiga pemeriksaan sederhana: baca satu pesan, temukan satu tombol, lalu buka satu dokumen. Pastikan perubahan membantu kegiatan tersebut tanpa menyembunyikan informasi penting. Catat pengaturan yang dipertahankan dan kembalikan yang tidak berguna. Anda tidak perlu menjelajahi semua fitur dalam satu sesi. Mulai hari ini dengan satu perubahan ukuran teks atau kontras, gunakan dalam kegiatan biasa, lalu evaluasi hasilnya. Melalui kebiasaan kecil ini, perangkat dapat terasa lebih sesuai dengan kebutuhan Anda, bukan sekadar mengikuti tampilan bawaan."
+      }
+    ]
+  }
+}
