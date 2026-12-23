@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {webpFilename,validateHeroImage,WEBP_MIME_TYPE} from '../src/hero-images';
-import {parseImageUpload,MAX_IMAGE_BYTES,PRODUCT_IMAGE_MIN_SIDE,productImageQualityNotice} from '../src/media';
+import {parseImageUpload,MAX_IMAGE_BYTES,PRODUCT_IMAGE_MIN_SIDE,PRODUCT_IMAGE_RECOMMENDED_SIDE,productImageQualityNotice} from '../src/media';
 
 const asset=async(format:'png'|'jpeg'|'webp',alpha=false)=>{
  const base=sharp({create:{width:320,height:240,channels:alpha?4:3,background:alpha?'#ae41ca99':'#ae41ca'}});
@@ -52,6 +52,19 @@ test('product uploads require desktop-grade resolution and flag soft images',asy
  const out=await validateHeroImage({buffer:ok,originalname:'ok.png',mimetype:'image/png',size:ok.length},{maxOutputBytes:MAX_IMAGE_BYTES,minWidth:PRODUCT_IMAGE_MIN_SIDE,minHeight:PRODUCT_IMAGE_MIN_SIDE});
  assert.equal(out.sourceWidth,900);
  assert.equal(out.sourceHeight,900);
- assert.match(productImageQualityNotice(out.sourceWidth,out.sourceHeight)||'',/kualitas visual akan disesuaikan otomatis/);
+ assert.match(productImageQualityNotice(out.sourceWidth,out.sourceHeight)||'',/kualitas visual ditingkatkan otomatis/);
  assert.equal(productImageQualityNotice(1600,1600),null);
+});
+
+test('soft product images are upscaled and sharpened to desktop resolution',async()=>{
+ const src=await sharp({create:{width:900,height:900,channels:3,background:'#8310e8'}}).png().toBuffer();
+ const out=await validateHeroImage({buffer:src,originalname:'soft.png',mimetype:'image/png',size:src.length},{maxOutputBytes:MAX_IMAGE_BYTES,minWidth:PRODUCT_IMAGE_MIN_SIDE,minHeight:PRODUCT_IMAGE_MIN_SIDE,enhanceBelow:PRODUCT_IMAGE_RECOMMENDED_SIDE});
+ assert.equal(out.enhanced,true);
+ assert.equal(out.sourceWidth,900);
+ assert.ok(Math.min(out.width,out.height)>=PRODUCT_IMAGE_RECOMMENDED_SIDE,('got '+out.width+'x'+out.height));
+ assert.equal((await sharp(out.display).metadata()).format,'webp');
+ const big=await sharp({create:{width:1600,height:1600,channels:3,background:'#8310e8'}}).png().toBuffer();
+ const keep=await validateHeroImage({buffer:big,originalname:'big.png',mimetype:'image/png',size:big.length},{maxOutputBytes:MAX_IMAGE_BYTES,enhanceBelow:PRODUCT_IMAGE_RECOMMENDED_SIDE});
+ assert.equal(keep.enhanced,false);
+ assert.equal(keep.width,1600);
 });

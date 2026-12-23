@@ -6,7 +6,7 @@ import {imageMime} from './media-library-seed';
 export const HERO_MAX_BYTES=5*1024*1024;
 export const WEBP_MIME_TYPE='image/webp';
 export type HeroUpload={buffer:Buffer;originalname:string;mimetype:string;size:number};
-export type WebpConversionOptions={maxOutputBytes?:number;minWidth?:number;minHeight?:number};
+export type WebpConversionOptions={maxOutputBytes?:number;minWidth?:number;minHeight?:number;enhanceBelow?:number};
 
 /** Name of the image actually served. Never label WebP bytes with .jpg or .png. */
 export function webpFilename(original:string):string {
@@ -43,16 +43,25 @@ export async function validateHeroImage(file:HeroUpload|undefined,options:WebpCo
 
   // Bounded adaptation is only used for constrained product/review thumbnails.
   // Never crop: transparent PNG remains transparent and portrait EXIF is rotated.
+  // When enhanceBelow is set, a soft (small) source is upscaled with Lanczos3 and
+  // sharpened so the stored display image is crisp on desktop without changing content.
+  const rotated=meta.orientation&&meta.orientation>=5;
+  const sourceW=rotated?meta.height:meta.width, sourceH=rotated?meta.width:meta.height;
+  const scale=options.enhanceBelow&&Math.min(sourceW,sourceH)<options.enhanceBelow
+   ?options.enhanceBelow/Math.min(sourceW,sourceH):1;
   const attempts=maxOutputBytes>=HERO_MAX_BYTES
    ?[{size:2560,quality:88}]
    :[{size:2560,quality:88},{size:2048,quality:83},{size:1600,quality:78},{size:1280,quality:74}];
   let output:{data:Buffer;info:{format:string;width:number;height:number}}|undefined;
   for(const attempt of attempts){
-   const encoded=await sharp(file.buffer,{limitInputPixels:16777216,failOn:'warning'})
-    .rotate()
-    .resize({width:attempt.size,height:attempt.size,fit:'inside',withoutEnlargement:true})
-    .webp({quality:attempt.quality,effort:4})
-    .toBuffer({resolveWithObject:true});
+   let pipeline=sharp(file.buffer,{limitInputPixels:16777216,failOn:'warning'}).rotate();
+   if(scale>1){
+    const width=Math.min(attempt.size,Math.round(sourceW*scale)),height=Math.min(attempt.size,Math.round(sourceH*scale));
+    pipeline=pipeline.resize({width,height,fit:'inside',kernel:'lanczos3'}).sharpen({sigma:0.8,m1:0.5,m2:1.4});
+   }else{
+    pipeline=pipeline.resize({width:attempt.size,height:attempt.size,fit:'inside',withoutEnlargement:true});
+   }
+   const encoded=await pipeline.webp({quality:attempt.quality,effort:4}).toBuffer({resolveWithObject:true});
    if(encoded.info.format!=='webp')throw Error('WebP encoder output mismatch');
    if(encoded.data.length<=maxOutputBytes){output=encoded;break;}
   }
@@ -69,6 +78,7 @@ export async function validateHeroImage(file:HeroUpload|undefined,options:WebpCo
    displayHash:createHash('sha256').update(output.data).digest('hex'),
    width:output.info.width,
    height:output.info.height,
+   enhanced:scale>1,
    sourceWidth:meta.width,
    sourceHeight:meta.height
   };
