@@ -1,4 +1,5 @@
 'use client';
+import {productAlt} from '@/lib/product-alt';
 import {useEffect,useRef,useState} from 'react';
 
 type GalleryProps={images:string[];title:string};
@@ -44,7 +45,7 @@ export function ProductDetailGallery({images,title}:GalleryProps){
       <div className="vpd-media-track" ref={track} aria-label="Foto produk" tabIndex={photos.length>1?0:undefined}
         onScroll={e=>{const rail=e.currentTarget;if(rail.clientWidth)setActive(Math.max(0,Math.min(photos.length-1,Math.round(rail.scrollLeft/rail.clientWidth))));}}
         onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(active+(e.key==='ArrowRight'?1:-1));}}}>
-        {photos.map((src,i)=><img key={src} src={src} alt={title+' - foto '+(i+1)}
+        {photos.map((src,i)=><img key={src} src={src} alt={productAlt(title)}
           width={800} height={800} decoding="async" loading={i===0?'eager':'lazy'} draggable={false}/>)}
       </div>
       {photos.length>1&&<>

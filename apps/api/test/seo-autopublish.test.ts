@@ -45,7 +45,7 @@ test('automatic publishing: migrations, missing key, recurring queue, daily limi
    assert.equal(String(input),'https://api.openai.com/v1/chat/completions');calls++;
    assert.equal(JSON.parse(init.body).model,'gpt-fixture');
    if(mode==='pause')await save(false);
-   const title=mode==='invalid'?'Promo vape':`Privasi akun digital edisi ${mode==='duplicate'?1:calls}`;
+   const title=mode==='invalid'?'X':`Privasi akun digital edisi ${mode==='duplicate'?1:calls}`;
    const paragraph=('Periksa pengaturan akun secara berkala serta simpan catatan perubahan di tempat pribadi yang terlindungi. ').repeat(15)+' Catatan '+calls;
    const result={title,excerpt:'Panduan kebiasaan digital untuk melindungi privasi akun pribadi.',metaTitle:'Privasi akun digital',metaDescription:'Langkah praktis meninjau pengaturan privasi dan kebiasaan digital.',blocks:[{type:'paragraph',text:paragraph},{type:'heading',text:'Tinjau pengaturan akun'},{type:'paragraph',text:paragraph},{type:'heading',text:'Catat perubahan secara teratur'},{type:'paragraph',text:paragraph}]};
    return new Response(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(result)}}]}),{status:200,headers:{'content-type':'application/json'}});

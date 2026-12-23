@@ -1,4 +1,5 @@
 'use client';
+import {productAlt} from '@/lib/product-alt';
 import Link from 'next/link';
 import '../app/catalog-store.css';
 import {useEffect,useMemo,useRef,useState,type KeyboardEvent} from 'react';
@@ -23,7 +24,7 @@ export function ProductCard({product,index}:{product:Product;index:number}){
   const showCod=canAdd&&product.cod_available===true;
   return <article className="product-card vm-product-card">
     <Link href={`/product/${product.slug}`} className={`product-art product-art-${index%4}`} aria-label={`Lihat ${product.name}`}>
-      {product.image_url?<img src={product.image_url} alt={product.name} loading="lazy" decoding="async"/>:
+      {product.image_url?<img src={product.image_url} alt={productAlt(product.name)} loading="lazy" decoding="async"/>:
         <div className="product-placeholder"><span className="placeholder-spark">✦</span><span>VAPMART OBJECTS</span></div>}
       {soldOut?<span className="soldout-tag vm-stock-out-label">Stok Habis</span>:
         unpriced?<span className="soldout-tag vm-stock-notice">Harga menyusul</span>:

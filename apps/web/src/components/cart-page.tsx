@@ -1,4 +1,5 @@
 'use client';
+import {productAlt} from '@/lib/product-alt';
 import {Icon} from './store-icon';
 import Link from 'next/link';
 import '../app/catalog-store.css';
@@ -35,7 +36,7 @@ export function CartPageContent(){
     <div className="vm21-cart-layout">
       <section className="vm21-cart-items" aria-label="Isi keranjang">
         {items.map(({product,quantity})=><article className="vm21-cart-product" key={product.id}>
-          <div className="vm21-cart-product-image">{product.image_url?<img src={product.image_url} alt={product.name}/>:<span aria-hidden="true">{isDigitalProduct(product)?'V':'✦'}</span>}</div>
+          <div className="vm21-cart-product-image">{product.image_url?<img src={product.image_url} alt={productAlt(product.name)}/>:<span aria-hidden="true">{isDigitalProduct(product)?'V':'✦'}</span>}</div>
           <div className="vm21-cart-product-body">
             {isDigitalProduct(product)&&<span className="vm21-eyebrow">DIGITAL · COIN / MEMBER</span>}
             {isDigitalProduct(product)?<Link href="/member-2"><h2>{product.name}</h2></Link>:<Link href={'/product/'+(product.parent_slug||product.slug)}><h2>{product.name}</h2></Link>}

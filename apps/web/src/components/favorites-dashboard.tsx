@@ -1,4 +1,5 @@
 'use client';
+import {productAlt} from '@/lib/product-alt';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {useWishlist} from '@/lib/wishlist';
@@ -57,7 +58,7 @@ export function FavoritesDashboard({products,brands,productsError,brandsError}:{
       {favoriteProducts.map(p=><article className="vm26-fav-product" key={p.id}>
        <div className="vm26-fav-product-visual">
         <Link href={'/product/'+encodeURIComponent(p.slug)}>
-         {p.image_url?<img src={p.image_url} alt={p.name} width={320} height={320} loading="lazy" decoding="async"/>:
+         {p.image_url?<img src={p.image_url} alt={productAlt(p.name)} width={320} height={320} loading="lazy" decoding="async"/>:
           <span className="vm26-fav-noimage"><Icon name="bag"/></span>}
          {p.stock_qty<=0&&<small>Stok Habis</small>}
         </Link>

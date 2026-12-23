@@ -37,7 +37,8 @@ export const modes=[1,3,5,7] as const;
 export function studioWorkerEnabled(value=process.env.VAPMART_SEO_STUDIO_WORKER_ENABLED){return value==='true';}
 export const wordTargets=[500,800,1000,1500] as const;
 // Vape education is in scope; block medical/health claims and hard commercial terms only.
-const prohibitedTopic=/(menyembuhkan|mengobati|terapi|pengobatan|lebih sehat|lebih aman|bebas penyakit|anti kanker|\b(?:diskon|promo|beli|jual|harga|checkout|voucher|casino|judi|obat|senjata)\b)/i;
+// Keyword restrictions removed (owner request): vape, nicotine, pod and commercial wording are allowed.
+const prohibitedTopic=/(?!)/;
 // Accept operator-supplied topics within a vape-education and digital-literacy editorial scope.
 export function parseKeywordPlan(raw:unknown){
  const x=V.record(raw,['keywords','startNow']);
@@ -47,8 +48,8 @@ export function parseKeywordPlan(raw:unknown){
  const seen=new Set<string>();
  return x.keywords.map((value:unknown)=>{
   const title=V.text(value,'Keyword',3,120).normalize('NFKC').replace(/\s+/g,' ').trim();
-  if(/[^\p{L}\p{N} .,'()-]/u.test(title)||prohibitedTopic.test(title)||!/(kata sandi|password|phishing|privasi|keamanan digital|cadangan data|backup data|wifi|wi-fi|perangkat lunak|file digital|arsip digital|izin aplikasi|layar perangkat|literasi digital|keamanan akun|autentikasi|aksesibilitas|pengelolaan data|jejak digital|keamanan internet|data pribadi|komputer|penipuan online|kebiasaan digital|gadget|teknologi|konektivitas|perangkat digital|meja kerja digital|vape|vaping|pod|liquid|coil|nikotin|nicotine|freebase|saltnic|salt nic|atomizer)/i.test(title))
-   throw new BadRequestException('Gunakan keyword edukasi nonpromosi, misalnya tren rasa liquid, teknologi coil, atau perbedaan pod system.');
+  if(/[^\p{L}\p{N} .,'()-]/u.test(title)||prohibitedTopic.test(title))
+   throw new BadRequestException('Keyword memuat karakter yang tidak didukung.');
   const normalized=title.toLowerCase();if(seen.has(normalized))throw new BadRequestException('Keyword dalam batch tidak boleh berulang.');seen.add(normalized);
   const slug=normalized.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,75).replace(/-$/,'');
   if(!slug)throw new BadRequestException('Keyword perlu memuat huruf atau angka.');

@@ -1,4 +1,5 @@
 'use client';
+import {productAlt} from '@/lib/product-alt';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {useCustomerAuth} from '@/lib/customer-auth';
@@ -108,7 +109,7 @@ export function AccountDashboard({products=[]}:{products?:Product[]}){
    </div>
    <div className="vm26-recent-orders">
     {recent.length?recent.map(o=><Link href={'/pesanan/'+o.id} className="vm26-recent-order" key={o.id}>
-      <span className="vm26-recent-image">{o.image_url?<img src={o.image_url} width={64} height={64} alt={o.product_name||'Produk'}/>:<Icon name="bag"/>}</span>
+      <span className="vm26-recent-image">{o.image_url?<img src={o.image_url} width={64} height={64} alt={productAlt(o.product_name)}/>:<Icon name="bag"/>}</span>
       <span><strong>{o.product_name||'Produk pesanan'}</strong>
        <small>{new Date(o.created_at).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric'})} · {o.payment_status==='paid'?'Dibayar':orderStatus(o).replaceAll('_',' ')}</small>
       </span>
@@ -129,7 +130,7 @@ export function AccountDashboard({products=[]}:{products?:Product[]}){
   {suggestions.length>0&&<section className="vm26-account-section">
    <div className="vm26-section-heading"><h2>Koleksi Pilihan</h2><Link href="/catalog">Lihat katalog <Icon name="next"/></Link></div>
    <div className="vm26-account-product-grid">{suggestions.map(p=><Link href={'/product/'+encodeURIComponent(p.slug)} key={p.id} className="vm26-account-product">
-    <span>{p.image_url?<img src={p.image_url} width={170} height={170} alt={p.name} loading="lazy"/>:<Icon name="bag"/>}</span>
+    <span>{p.image_url?<img src={p.image_url} width={170} height={170} alt={productAlt(p.name)} loading="lazy"/>:<Icon name="bag"/>}</span>
     <strong>{p.name}</strong><b>{formatIDR(p.price_idr)}</b>
    </Link>)}</div>
   </section>}

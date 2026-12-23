@@ -1,4 +1,5 @@
 'use client';
+import {productAlt} from '@/lib/product-alt';
 import Link from 'next/link';
 import {useEffect,useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
@@ -44,7 +45,7 @@ function ReviewRecommendations({items}:{items:Product[]}){
    const discounted=p.product_type!=='variable'&&p.promo_active&&typeof p.regular_price_idr==='number'&&p.regular_price_idr>p.price_idr;
    return <article key={p.id} className="vpd-reco-item">
     <Link href={'/product/'+encodeURIComponent(p.slug)} className="vpd-reco-image">
-     {p.image_url?<img src={p.image_url} alt={p.name} width={380} height={380} loading="lazy"/>:
+     {p.image_url?<img src={p.image_url} alt={productAlt(p.name)} width={380} height={380} loading="lazy"/>:
       <span className="vpd-reco-empty">Vapmart</span>}
      {p.stock_qty<=0&&<span className="vpd-reco-soldout">Stok Habis</span>}
     </Link>
@@ -225,7 +226,7 @@ function ProductDetailExperienceInner({product,recommended}:{product:Product;rec
     {sheet==='variants'?<>
       <div className="vpd-sheet-body">
        <div className="vpd-variant-head">
-        {chosenImage?<img src={chosenImage} width={90} height={90} alt={product.name}/>:<div className="vpd-variant-image-empty">V</div>}
+        {chosenImage?<img src={chosenImage} width={90} height={90} alt={productAlt(product.name)}/>:<div className="vpd-variant-image-empty">V</div>}
         <div><strong className="vpd-variant-price">{priceText}</strong>
          {isDiscounted&&<del>{formatIDR(chosen!.regular_price_idr!)}</del>}
          <small>{chosen?chosen.stock_qty>0?'Stok '+chosen.stock_qty:'Stok habis':'Pilih varian untuk melihat harga dan stok'}</small></div>

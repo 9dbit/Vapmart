@@ -59,6 +59,6 @@ export function stockInputs(v:unknown):StockInput[]{
  if(seen.has(warehouseId))throw new BadRequestException('Gudang ganda');seen.add(warehouseId);
  return {warehouseId,onHand:integer(x.onHand,'Stok fisik',0,100000000),expectedOnHand:integer(x.expectedOnHand,'Stok sebelumnya',0,100000000),expectedReserved:integer(x.expectedReserved,'Reservasi sebelumnya',0,100000000),notes:text(x.notes??'','Catatan stok',0,300)};});
 }
-export function safeCatalogTerms(...values:unknown[]){if(values.some(x=>restrictedCatalog.test(typeof x==='string'?x:JSON.stringify(x))))throw new BadRequestException('Konten ini tidak dapat dimasukkan ke katalog operasional');}
+export function safeCatalogTerms(..._values:unknown[]){/* keyword restrictions removed: vape/nicotine/pod are valid catalog terms */}
 export function version(v:unknown){return integer(v,'Versi edit',1,2147483647);}
 export function conflict(message:string):never{throw new ConflictException({code:'EDIT_CONFLICT',message});}

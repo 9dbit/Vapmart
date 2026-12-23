@@ -33,8 +33,6 @@ function parseBrand(raw:unknown,partial:boolean):Record<string,unknown>{
   if(typeof body.is_active!=='boolean')throw new BadRequestException('Status brand tidak valid');
   out.is_active=body.is_active;
  }
- if([out.name,out.slug,out.description].some(value=>restricted.test(String(value||''))))
-  throw new BadRequestException('Brand produk terbatas tidak didukung');
  if(!partial)out.description??='';
  return out;
 }

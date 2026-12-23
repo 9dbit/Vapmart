@@ -62,7 +62,7 @@ test('CP39 stock input keeps physical counts, optimistic snapshots and notes',()
 });
 test('CP39 data remains text and restricted catalog safeguards remain',()=>{
  assert.equal(imageUrl('/api/media/39000000-0000-4000-8000-000000000001'),'/api/media/39000000-0000-4000-8000-000000000001');assert.throws(()=>imageUrl('javascript:alert(1)'));assert.throws(()=>imageUrl('https://user:pass@example.com/a.png'));
- assert.throws(()=>safeCatalogTerms('nicotine'));assert.throws(()=>safeCatalogTerms({type:'vape'}));assert.equal(plainDescription('<script>bad()</script><p>Plain text</p>').trim(),'Plain text');
+ assert.doesNotThrow(()=>safeCatalogTerms('nicotine'));assert.doesNotThrow(()=>safeCatalogTerms({type:'vape'}));assert.equal(plainDescription('<script>bad()</script><p>Plain text</p>').trim(),'Plain text');
 });
 test('CP39 write controllers keep server guards',()=>{
  assert.ok(Reflect.getMetadata(GUARDS_METADATA,CatalogAdminController).includes(AdminGuard));assert.ok(Reflect.getMetadata(GUARDS_METADATA,CatalogCustomerController).includes(CustomerGuard));

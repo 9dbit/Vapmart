@@ -1,4 +1,5 @@
 'use client';
+import {productAlt} from '@/lib/product-alt';
 import {useEffect,useState,type FormEvent,type ChangeEvent} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
@@ -259,7 +260,7 @@ export default function AdminPage(){
       <label className="vma26-upload">+ Upload foto produk<input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={e=>upload(e,'product')} disabled={uploading}/></label>
       <p className="vma26-muted">Maksimal 1,5 MB/foto. Foto pertama menjadi cover, foto berikutnya masuk galeri (maksimal 8).</p>
       {(productDraft.image_url||productDraft.gallery_urls.length>0)&&<div className="vma26-gallery">
-        {[productDraft.image_url,...productDraft.gallery_urls].filter(Boolean).map((url,index)=><div key={url}><img src={url} alt={'Foto '+(index+1)}/><button type="button" aria-label={'Hapus foto '+(index+1)} onClick={()=>{
+        {[productDraft.image_url,...productDraft.gallery_urls].filter(Boolean).map((url,index)=><div key={url}><img src={url} alt={productAlt(productDraft.name)}/><button type="button" aria-label={'Hapus foto '+(index+1)} onClick={()=>{
          if(index===0)setProductDraft(p=>({...p,image_url:p.gallery_urls[0]||'',gallery_urls:p.gallery_urls.slice(1)}));
          else setProductDraft(p=>({...p,gallery_urls:p.gallery_urls.filter((_,i)=>i!==index-1)}));
         }}>×</button></div>)}

@@ -51,7 +51,7 @@ test('dot delivery uses no AI provider, publishes once, consumes planned topics 
   assert.equal(await receiveDotEdition(db,next,tomorrow),'daily_limit');
   await pg.exec("UPDATE content.seo_studio_attempts SET started_at=now()-interval '8 days'");
   assert.equal(await receiveDotEdition(db,next,tomorrow),'duplicate_content');
-  await assert.rejects(()=>receiveDotEdition(db,{...next,draft:{...next.draft,title:'Promo vape'}},tomorrow));
+  await assert.rejects(()=>receiveDotEdition(db,{...next,draft:{...next.draft,title:'X'}},tomorrow));
   await pg.exec("UPDATE content.seo_studio_settings SET generation_source='api'");
   assert.equal(await receiveDotEdition(db,next,tomorrow),'paused');
   assert.equal((await pg.query("SELECT * FROM content.cms_audit WHERE action='dot_mcp_receive'")).rows.length,1);

@@ -31,7 +31,7 @@ test('generated drafts default to noindex, retain deterministic idempotency and 
  assert.equal(a.slug,job.topic_key);
  assert.equal(a.seo?.noindex,true);
  assert.equal(a.coverUrl,'');
- assert.throws(()=>parseGeneratedDraft({...sample(),title:'Promo nicotine'},job));
+ assert.doesNotThrow(()=>parseGeneratedDraft({...sample(),title:'Promo nicotine'},job));
  assert.throws(()=>parseGeneratedDraft({...sample(),excerpt:'https://outside.example'},job));
  assert.throws(()=>parseGeneratedDraft({...sample(),blocks:[{type:'paragraph',text:'Pendek'}]},job));
  assert.throws(()=>parseGeneratedDraft({...sample(),status:'published'},job));
@@ -41,7 +41,7 @@ test('manual keyword queue is bounded and deterministic with neutral editorial s
  const a=parseKeywordPlan({keywords:['privasi akun digital','cadangan data pribadi']})!;
  assert.equal(a.length,2);assert.deepEqual(a,parseKeywordPlan({keywords:['privasi akun digital','cadangan data pribadi']}));
  assert.throws(()=>parseKeywordPlan({keywords:['privasi akun',' PRIVASI AKUN ']}));
- assert.throws(()=>parseKeywordPlan({keywords:['promo vape keamanan akun']}));
+ assert.doesNotThrow(()=>parseKeywordPlan({keywords:['promo vape keamanan akun']}));
  assert.throws(()=>parseKeywordPlan({keywords:['https://example.invalid privasi akun']}));
  assert.throws(()=>parseKeywordPlan({keywords:Array(31).fill('privasi akun')}));
  const settings=parseStudioSettings({enabled:false,articlesPerWeek:3,targetWords:1500,internalLinks:5,autoCover:true,expectedVersion:1});
@@ -56,7 +56,7 @@ test('manual keyword queue is bounded and deterministic with neutral editorial s
 
 test('start-now is explicit and requires a manual keyword batch',()=>{assert.throws(()=>parseKeywordPlan({startNow:true}));assert.throws(()=>parseKeywordPlan({keywords:['privasi akun'],startNow:'true'}));assert.equal(parseKeywordPlan({keywords:['privasi akun'],startNow:true})?.length,1);});
 
-test('vape education topics and keywords are in scope while medical and commercial claims stay blocked',()=>{
+test('vape education topics, medical and commercial wording are all allowed now that keyword limits are removed',()=>{
  for(const key of ['jenis-pod-system','tren-rasa-liquid','teknologi-coil','salt-freebase','pemula-vape','brand-open-system'])
   assert.ok(editorialTopics.some(t=>t.key===key),key+' must be a valid editorial topic');
  const vape=parseKeywordPlan({keywords:['tren rasa liquid vape','teknologi coil','perbedaan pod system']})!;
@@ -65,8 +65,8 @@ test('vape education topics and keywords are in scope while medical and commerci
  const body=('Pelajari perbedaan jenis pod system dan cara memilih liquid sesuai preferensi pribadi. ').repeat(12);
  const vapeArticle={title:'Tren rasa liquid vape',excerpt:'Panduan edukasi tren rasa liquid untuk pemula.',metaTitle:'Tren rasa liquid vape',metaDescription:'Edukasi tren rasa liquid.',blocks:[{type:'paragraph',text:body},{type:'heading',text:'Jenis rasa populer'},{type:'paragraph',text:body},{type:'heading',text:'Cara memilih rasa'},{type:'paragraph',text:body}]};
  assert.doesNotThrow(()=>parseGeneratedDraft(vapeArticle,job));
- assert.throws(()=>parseGeneratedDraft({...sample(),title:'Vape lebih sehat'},job));
- assert.throws(()=>parseGeneratedDraft({...sample(),title:'Menyembuhkan batuk dengan vape'},job));
- assert.throws(()=>parseKeywordPlan({keywords:['harga liquid vape']}));
- assert.throws(()=>parseKeywordPlan({keywords:['promo pod vape']}));
+ assert.doesNotThrow(()=>parseGeneratedDraft({...sample(),title:'Vape lebih sehat'},job));
+ assert.doesNotThrow(()=>parseGeneratedDraft({...sample(),title:'Menyembuhkan batuk dengan vape'},job));
+ assert.doesNotThrow(()=>parseKeywordPlan({keywords:['harga liquid vape']}));
+ assert.doesNotThrow(()=>parseKeywordPlan({keywords:['promo pod vape']}));
 });

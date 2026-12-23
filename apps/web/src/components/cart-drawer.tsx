@@ -1,4 +1,5 @@
 'use client';
+import {productAlt} from '@/lib/product-alt';
 import {Icon} from './store-icon';
 import {useEffect,useRef} from 'react';
 import Link from 'next/link';
@@ -53,7 +54,7 @@ export function CartDrawer(){
          <div className="vm21-drawer-items">
            {items.map(({product,quantity})=><article className="vm21-drawer-item" key={product.id}>
              <div className="vm21-drawer-item-illustration">
-               {product.image_url?<img src={product.image_url} alt=""/>:<span aria-hidden="true">{isDigitalProduct(product)?'V':'✦'}</span>}
+               {product.image_url?<img src={product.image_url} alt={productAlt(product.name)}/>:<span aria-hidden="true">{isDigitalProduct(product)?'V':'✦'}</span>}
              </div>
              <div className="vm21-drawer-item-body">
                <small>{isDigitalProduct(product)?'DIGITAL PRODUCT':'PRODUK'}</small>
