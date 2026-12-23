@@ -52,7 +52,7 @@ export async function validateHeroImage(file:HeroUpload|undefined,options:WebpCo
   const attempts=maxOutputBytes>=HERO_MAX_BYTES
    ?[{size:2560,quality:88}]
    :scale>1
-    ?[{size:4096,quality:88},{size:3200,quality:83},{size:2560,quality:78},{size:2048,quality:74},{size:1600,quality:70}]
+    ?[{size:4608,quality:88},{size:3200,quality:83},{size:2560,quality:78},{size:2048,quality:74},{size:1600,quality:70}]
     :[{size:2560,quality:88},{size:2048,quality:83},{size:1600,quality:78},{size:1280,quality:74}];
   let output:{data:Buffer;info:{format:string;width:number;height:number}}|undefined;
   for(const attempt of attempts){
