@@ -182,6 +182,7 @@ export default function AdminPage(){
  async function upload(event:ChangeEvent<HTMLInputElement>,destination:'product'|'brand'){
   const files=Array.from(event.target.files||[]);event.target.value='';
   if(!files.length)return;setUploading(true);setMessage('');
+  let qualityNotice='';
   try{
    for(const file of files.slice(0,destination==='brand'?1:8)){
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>1572864||file.size<16)
@@ -191,6 +192,7 @@ export default function AdminPage(){
      reader.onerror=()=>reject(new Error('File tidak dapat dibaca'));reader.readAsDataURL(file);
     });
     const result=await send('/api/admin/media','POST',{filename:file.name,mimeType:file.type,base64});
+    qualityNotice=result?.notice||qualityNotice;
     const url=window.location.origin+'/api/media/'+result.id;
     if(destination==='brand')setBrandDraft(prev=>({...prev,logo_url:url}));
     else setProductDraft(prev=>{
@@ -198,7 +200,7 @@ export default function AdminPage(){
      return {...prev,gallery_urls:[...prev.gallery_urls,url].slice(0,8)};
     });
    }
-   setMessage('Foto berhasil diunggah. Klik Simpan untuk mengaitkannya ke produk atau brand.');
+   setMessage(qualityNotice||'Foto berhasil diunggah. Klik Simpan untuk mengaitkannya ke produk atau brand.');
   }catch(error){setMessage(error instanceof Error?error.message:'Upload gagal');}
   finally{setUploading(false);}
  }

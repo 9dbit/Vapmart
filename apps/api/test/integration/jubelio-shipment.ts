@@ -29,7 +29,7 @@ test('Jubelio rates persist through authenticated checkout with insurance, area 
   assert.equal((await call('/v1/shipping/regions?q=40115',undefined,'')).status,401);
   assert.equal((await call('/v1/shipping/connection',undefined,'fixture-buyer')).status,403);
   const lookups=await ok('/v1/admin/catalog/lookups'),warehouse=lookups.warehouses.find((w:any)=>w.is_active&&!w.is_system_hold),category=lookups.categories.find((c:any)=>c.slug==='other');
-  const png=await sharp({create:{width:96,height:96,channels:3,background:'#7842b8'}}).png().toBuffer();
+  const png=await sharp({create:{width:900,height:900,channels:3,background:'#7842b8'}}).png().toBuffer();
   const asset=await ok('/v1/admin/media',{filename:'jubelio-fixture.png',mimeType:'image/png',base64:png.toString('base64')});
   const product={name:'Travel Pouch Shipping Test',slug:'travel-pouch-shipping-test',sku:'SHIP-TEST-POUCH',description:'Travel pouch for everyday accessories.',categoryIds:[category.id],brand_id:null,fulfillment_owner_brand_id:null,image_url:'/api/media/'+asset.id,gallery_urls:['https://example.invalid/side.webp','https://example.invalid/back.webp'],price_idr:100000,sale_price_idr:null,sale_starts_at:null,sale_ends_at:null,weight_grams:250,length_cm:20,width_cm:12,height_cm:4,product_type:'simple',attributes:[]};
   const saved=await ok('/v1/admin/catalog/products',{requestKey:randomUUID(),product,variants:[],warehouseStocks:[{warehouseId:warehouse.id,onHand:10,expectedOnHand:0,expectedReserved:0,notes:''}]});

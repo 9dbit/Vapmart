@@ -3,6 +3,12 @@ import {DatabaseService} from './database';
 import {validateHeroImage} from './hero-images';
 import type {Principal} from './auth';
 export const MAX_IMAGE_BYTES=1572864;
+export const PRODUCT_IMAGE_MIN_SIDE=800;
+export const PRODUCT_IMAGE_RECOMMENDED_SIDE=1200;
+export function productImageQualityNotice(width:number,height:number){
+ if(Math.min(width,height)>=PRODUCT_IMAGE_RECOMMENDED_SIDE)return null;
+ return 'Resolusi gambar di bawah '+PRODUCT_IMAGE_RECOMMENDED_SIDE+' px: kualitas visual akan disesuaikan otomatis agar tetap tajam di tampilan desktop. Konten gambar tidak diubah dan gambar yang sudah ada tetap aman.';
+}
 const uuid=/^[0-9a-f-]{36}$/i;
 type MediaInput={filename:string;mimeType:string;base64:string};
 export function parseImageUpload(raw:unknown):{filename:string;mimeType:string;content:Buffer}{
@@ -28,7 +34,7 @@ export class MediaService{
  constructor(private readonly db:DatabaseService){}
  async upload(user:Principal,input:unknown){
   const parsed=parseImageUpload(input);
-  const image=await validateHeroImage({buffer:parsed.content,originalname:parsed.filename,mimetype:parsed.mimeType,size:parsed.content.length},{maxOutputBytes:MAX_IMAGE_BYTES});
+  const image=await validateHeroImage({buffer:parsed.content,originalname:parsed.filename,mimetype:parsed.mimeType,size:parsed.content.length},{maxOutputBytes:MAX_IMAGE_BYTES,minWidth:PRODUCT_IMAGE_MIN_SIDE,minHeight:PRODUCT_IMAGE_MIN_SIDE});
   if(image.display.length>MAX_IMAGE_BYTES)throw new BadRequestException('Gambar terlalu besar setelah optimasi; kurangi dimensi atau ukuran file');
   return this.db.transaction(async client=>{
    await client.query('SELECT pg_advisory_xact_lock(2026110309)');
@@ -37,7 +43,8 @@ export class MediaService{
    const r=await client.query<{id:string}>(
     'INSERT INTO product.media_assets(uploaded_by,filename,mime_type,size_bytes,content,original_content,original_mime_type) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',
     [user.id,image.filename,image.displayMime,image.display.length,image.display,image.original,image.mime]);
-   return {id:r.rows[0].id,filename:image.filename,mimeType:image.displayMime,sizeBytes:image.display.length,width:image.width,height:image.height};
+   const notice=productImageQualityNotice(image.sourceWidth,image.sourceHeight);
+   return {id:r.rows[0].id,filename:image.filename,mimeType:image.displayMime,sizeBytes:image.display.length,width:image.width,height:image.height,...(notice?{notice}:{})};
   });
  }
  async get(id:string){

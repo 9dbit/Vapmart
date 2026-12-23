@@ -127,7 +127,7 @@ test('admin category deletion and unpriced draft imports work safely over HTTP',
   // Removing the former fallback must not break new drafts or later imports.
   await ok('categories/'+other.id,{expectedVersion:other.edit_version,confirm:true},'DELETE');
   const archiveSlug=key+'-archive',imagePath='/qa/'+archiveSlug+'.png';
-  const png=await sharp({create:{width:128,height:128,channels:3,background:'#8310e8'}}).png().toBuffer();
+  const png=await sharp({create:{width:900,height:900,channels:3,background:'#8310e8'}}).png().toBuffer();
   await db.query(`INSERT INTO content.media_library_assets(original_path,filename,title,kind,mime_type,size_bytes,sha256,content)
    VALUES($1,'fixture-accessory.png','Fixture accessory','product_image','image/png',$2,$3,$4)`,
    ['apps/web/public'+imagePath,png.length,createHash('sha256').update(png).digest('hex'),png]);

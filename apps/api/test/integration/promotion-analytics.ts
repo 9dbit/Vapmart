@@ -27,7 +27,7 @@ test('CP44 analytics reconciles paid GMV and split discount costs across periods
   const lookups=await json(api+'/lookups'),warehouse=lookups.warehouses.find((x:any)=>x.is_active&&!x.is_system_hold);
   const categoryA=lookups.categories.find((x:any)=>x.slug==='accessories')||lookups.categories[0],categoryB=lookups.categories.find((x:any)=>x.id!==categoryA.id);
   assert.ok(warehouse&&categoryA&&categoryB);
-  const png=await sharp({create:{width:96,height:96,channels:3,background:'#6932ad'}}).png().toBuffer();
+  const png=await sharp({create:{width:900,height:900,channels:3,background:'#6932ad'}}).png().toBuffer();
   const asset=await json('/v1/admin/media',{filename:'cp44.png',mimeType:'image/png',base64:png.toString('base64')});
   async function product(name:string,sku:string,slug:string,cat:string,price:number){
    const item={name,sku,slug,description:'Everyday carry organizer accessories.',categoryIds:[cat],brand_id:null,

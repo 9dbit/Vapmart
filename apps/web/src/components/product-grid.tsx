@@ -5,7 +5,6 @@ import {useEffect,useMemo,useRef,useState,type KeyboardEvent} from 'react';
 import {useCart} from '@/lib/cart';
 import {useWishlist} from '@/lib/wishlist';
 import {Icon,type IconName} from './store-icon';
-import {FavoriteButton} from '@/components/favorite-button';
 import {formatIDR,type Product} from '@/lib/types';
 
 const categoryIcons:Record<string,IconName>={all:'categories',home:'home',accessories:'bag',lifestyle:'star',decor:'decor',electronics:'electronics'};
@@ -30,7 +29,6 @@ export function ProductCard({product,index}:{product:Product;index:number}){
         unpriced?<span className="soldout-tag vm-stock-notice">Harga menyusul</span>:
         unavailable?<span className="soldout-tag vm-stock-notice">Belum tersedia</span>:null}
     </Link>
-    <FavoriteButton id={product.id} name={product.name} className="vm-cp17-card-favorite"/>
     <div className="product-description">
       <div className="product-copy">
         <Link href={`/product/${product.slug}`}><h3 title={product.name}>{product.name}</h3></Link>

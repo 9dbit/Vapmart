@@ -6,7 +6,7 @@ import {imageMime} from './media-library-seed';
 export const HERO_MAX_BYTES=5*1024*1024;
 export const WEBP_MIME_TYPE='image/webp';
 export type HeroUpload={buffer:Buffer;originalname:string;mimetype:string;size:number};
-export type WebpConversionOptions={maxOutputBytes?:number};
+export type WebpConversionOptions={maxOutputBytes?:number;minWidth?:number;minHeight?:number};
 
 /** Name of the image actually served. Never label WebP bytes with .jpg or .png. */
 export function webpFilename(original:string):string {
@@ -35,8 +35,11 @@ export async function validateHeroImage(file:HeroUpload|undefined,options:WebpCo
   if(mime!==file.mimetype)throw Error('MIME mismatch');
   const input=sharp(file.buffer,{limitInputPixels:16777216,failOn:'warning'});
   const meta=await input.metadata();
+  const minWidth=options.minWidth??64,minHeight=options.minHeight??64;
   if(!['png','jpeg','webp'].includes(meta.format||'')||(meta.pages||1)!==1||!meta.width||!meta.height||
      meta.width<64||meta.height<64||meta.width>8192||meta.height>8192)throw Error('Invalid image geometry');
+  if(meta.width<minWidth||meta.height<minHeight)
+   throw new BadRequestException('Resolusi gambar terlalu kecil ('+meta.width+'×'+meta.height+' px). Minimal '+minWidth+'×'+minHeight+' px agar tetap tajam di tampilan desktop.');
 
   // Bounded adaptation is only used for constrained product/review thumbnails.
   // Never crop: transparent PNG remains transparent and portrait EXIF is rotated.
@@ -65,7 +68,9 @@ export async function validateHeroImage(file:HeroUpload|undefined,options:WebpCo
    display:output.data,
    displayHash:createHash('sha256').update(output.data).digest('hex'),
    width:output.info.width,
-   height:output.info.height
+   height:output.info.height,
+   sourceWidth:meta.width,
+   sourceHeight:meta.height
   };
  }catch(error){
   if(error instanceof BadRequestException)throw error;

@@ -61,7 +61,7 @@ test('CMS HTTP lifecycle, permissions, conflict protection and persistence on di
   assert.equal((await call(admin+'/articles/'+article.id+'/state','POST',{status:'published',expectedVersion:article.version})).status,400,'incomplete draft cannot be published');
   assert.equal((await call(admin+'/articles/'+article.id,'PATCH',{...fields(article),coverUrl:'/api/media/'+randomUUID(),coverAlt:'Missing media',expectedVersion:article.version})).status,400);
 
-  const png=await sharp({create:{width:640,height:360,channels:3,background:'#8310e8'}}).png().toBuffer();
+  const png=await sharp({create:{width:1000,height:1000,channels:3,background:'#8310e8'}}).png().toBuffer();
   const upload=await call('/v1/admin/media','POST',{filename:'cms-cover.png',mimeType:'image/png',base64:png.toString('base64')});assert.equal(upload.status,201,upload.raw);mediaId=upload.body.id;
   const body=[{id:randomUUID(),type:'heading',text:'Membaca status pesanan'},{id:randomUUID(),type:'paragraph',text:'Periksa status pesanan melalui halaman akun yang tersedia di website.'},
    {id:randomUUID(),type:'list',text:'Buka akun\nPilih pesanan\nLihat status pengiriman'},{id:randomUUID(),type:'quote',text:'Teks <script>alert(1)</script> tidak dijalankan sebagai HTML.'}];

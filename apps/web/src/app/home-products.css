@@ -5,7 +5,7 @@ html body .vm-product-home .vm-home-section-head{display:flex;align-items:center
 html body .vm-product-home .vm-home-section-head h2{margin:0;font-size:clamp(20px,2.15vw,29px);font-weight:750;line-height:1.2;letter-spacing:-.035em;color:var(--vm-text,#29232f);overflow-wrap:anywhere}
 html body .vm-product-home .vm-home-section-head>a,
 html body .vm-product-home .vm-home-category-head>a,
-html body .vm-product-home .vm-home-empty>a{display:inline-flex;align-items:center;gap:4px;color:var(--vm-brand-purple,#8310e8);font-size:12px;font-weight:700;line-height:1.3;text-decoration:none;flex:none;min-height:36px}
+html body .vm-product-home .vm-home-empty>a{display:inline-flex;align-items:center;gap:4px;color:#8e8a9b;font-size:12px;font-weight:700;line-height:1.3;text-decoration:none;flex:none;min-height:36px}
 html body .vm-product-home .vm-home-section-head>a svg,
 html body .vm-product-home .vm-home-category-head>a svg,
 html body .vm-product-home .vm-home-empty>a svg{width:15px;height:15px}
@@ -82,6 +82,7 @@ html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-category-not
   html body .vm-product-home{padding-bottom:16px}
   html body .vm-product-home .vm-hero-stage{padding:16px 0 0}
   html body .vm-product-home .vm-hero-stage .vm-original-banner{width:100%;max-width:1240px;margin-left:auto;margin-right:auto}
+  html body .vm-product-home .vm-hero-stage .vm-carousel-shell{border:0}
   html body .vm-product-home .vm-home-section>.main-container:not(.vm-trendora-member){margin-top:16px;margin-bottom:0;background:#fff;border:1px solid #ece7f3;border-radius:12px;padding:22px 24px}
   html body .vm-product-home .vm-home-section>.vm-trendora-member{margin-top:16px;margin-bottom:0}
   html body .vm-product-home .vm-home-section-head{margin:0 0 14px}
@@ -138,3 +139,10 @@ html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-home-category-not
   html body .vm-product-home .vm-club-mini-identity strong{font-size:11px}
   html body .vm-product-home .vm-club-mini-status{font-size:8px}
 }
+/* Light-gray secondary accents: brand rail pagination + card price + section links. */
+html body .vm-product-home .vm-brand-controls button{background:#f2f2f5;color:#8e8a9b;border-color:#e4e4ec;box-shadow:none}
+html body .vm-product-home .vm-brand-controls button:hover:not(:disabled){background:#e7e7ee;border-color:#d5d5e0;color:#6f6b7c}
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-brand-controls button{background:#2a2832;color:#b7b1c4;border-color:#3a3744}
+html[data-vapmart-color-mode="dark"] body .vm-product-home .vm-brand-controls button:hover:not(:disabled){background:#35323f;border-color:#4a4558;color:#d9d4e4}
+html body .vm-product-home .vm-home-section-head>a:hover,
+html body .vm-product-home .vm-home-category-head>a:hover{color:#6f6b7c}
