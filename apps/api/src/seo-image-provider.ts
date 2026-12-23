@@ -88,7 +88,7 @@ export async function generateSeoCover(topic:string,provider:ImageProvider,jobId
  const buffer=Buffer.from(encoded,'base64');
  if(buffer.toString('base64')!==encoded||buffer.length>HERO_MAX_BYTES)throw Error('IMAGE_INVALID_BASE64');
  // Use the same strict byte validation and WebP normalization as existing CMS uploads.
- return validateHeroImage({buffer,originalname:'editorial-'+jobId+'.webp',mimetype:'image/webp',size:buffer.length},{maxOutputBytes:MAX_IMAGE_BYTES});
+ return validateHeroImage({buffer,originalname:'editorial-'+jobId+'.webp',mimetype:'image/webp',size:buffer.length},{maxOutputBytes:MAX_IMAGE_BYTES,enhanceBelow:1200});
 }
 export async function persistSeoCover(client:PoolClient,who:string,cover:Cover){
  await client.query('SELECT pg_advisory_xact_lock(2026110309)');

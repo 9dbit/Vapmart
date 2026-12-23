@@ -14,7 +14,9 @@ const edition=async()=>({...JSON.parse(await readFile('resources/dot-articles/20
 test('original cover contract checks actual WebP, digest, size, landscape geometry and safe alt text',async()=>{
  const bytes=await asset(),e=await edition();
  assert.equal(createHash('sha256').update(bytes).digest('hex'),e.cover.sha256);
- const image=await validateDotCover(bytes,e.cover.sha256);assert.equal(image.displayMime,'image/webp');assert.equal(image.width,1536);assert.equal(image.height,1024);
+ const image=await validateDotCover(bytes,e.cover.sha256);assert.equal(image.displayMime,'image/webp');
+ // 1536x1024 cover is upscaled to reach the 1200px short-side enhancement target.
+ assert.equal(image.width,1800);assert.equal(image.height,1200);
  await assert.rejects(()=>validateDotCover(bytes,'0'.repeat(64)));
  const small=await sharp({create:{width:600,height:400,channels:3,background:'#ae26d9'}}).webp().toBuffer();
  await assert.rejects(()=>validateDotCover(small,createHash('sha256').update(small).digest('hex')));

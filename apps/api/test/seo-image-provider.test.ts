@@ -26,7 +26,8 @@ test('cover generator uses only the configured image credential and validates re
    return new Response(JSON.stringify({data:[{b64_json:fixture.toString('base64')}]}));
   };
   const result=await generateSeoCover('privasi akun digital',provider,'fixture');
-  assert.equal(result.displayMime,'image/webp');assert.equal(result.width,120);assert.equal(result.height,80);
+  assert.equal(result.displayMime,'image/webp');// 120x80 fixture is below the 1200px enhancement threshold, so it is upscaled 15x.
+  assert.equal(result.width,1800);assert.equal(result.height,1200);
   globalThis.fetch=async()=>new Response(JSON.stringify({data:[{url:'https://example.invalid/image.png'}]}));
   await assert.rejects(generateSeoCover('privasi akun digital',provider,'fixture'),/IMAGE_INVALID_BASE64/);
   globalThis.fetch=async()=>new Response(JSON.stringify({data:[{b64_json:Buffer.from('not an image').toString('base64')}]}));

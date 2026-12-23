@@ -35,7 +35,7 @@ export async function validateDotCover(bytes:Buffer,sha256:string){
  if(bytes.length>2097152||createHash('sha256').update(bytes).digest('hex')!==sha256)throw Error('DOT_COVER_HASH_OR_SIZE');
  const meta=await sharp(bytes,{limitInputPixels:16777216}).metadata();
  if(meta.format!=='webp'||(meta.pages??1)!==1||!meta.width||!meta.height||meta.width<1200||meta.height<675||meta.width/meta.height<1.45||meta.width/meta.height>1.85)throw Error('DOT_COVER_GEOMETRY');
- return validateHeroImage({buffer:bytes,size:bytes.length,originalname:'vapmart-journal.webp',mimetype:'image/webp'});
+ return validateHeroImage({buffer:bytes,size:bytes.length,originalname:'vapmart-journal.webp',mimetype:'image/webp'},{enhanceBelow:1200});
 }
 async function readCover(edition:ReturnType<typeof dotEdition>,bytes?:Buffer){
  if(!edition.cover)return null;
